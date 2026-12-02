@@ -1,0 +1,47 @@
+# OpenSBC: OpenSIPS + rtpengine + sbcd (web UI and API).
+#
+#   docker compose up -d --build
+#   open http://<this-host>:8080 and create the first admin account
+#
+# All three services use host networking: SIP and the RTP port range must be
+# reachable directly, and the services talk to each other over 127.0.0.1.
+
+name: opensbc
+
+x-common: &common
+  network_mode: host
+  restart: unless-stopped
+  volumes:
+    - sbc-data:/var/lib/sbc
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  sbcd:
+    <<: *common
+    build: { context: ., args: { VERSION: "1.0.0" } }
+    image: opensbc/sbcd:1.0.0
+    environment:
+      SBC_LISTEN: "${SBC_LISTEN:-:8080}"
+      # Optional: create this admin on first start instead of the setup screen.
+      SBC_ADMIN_USER: "${SBC_ADMIN_USER:-}"
+      SBC_ADMIN_PASSWORD: "${SBC_ADMIN_PASSWORD:-}"
+      # Optional: serve the UI over HTTPS.
+      SBC_WEB_CERT: "${SBC_WEB_CERT:-}"
+      SBC_WEB_KEY: "${SBC_WEB_KEY:-}"
+
+  opensips:
+    <<: *common
+    build: ./opensips
+    image: opensbc/opensips:1.0.0
+    depends_on: [sbcd, rtpengine]
+
+  rtpengine:
+    <<: *common
+    build: ./rtpengine
+    image: opensbc/rtpengine:1.0.0
+    depends_on: [sbcd]
+
+volumes:
+  sbc-data:

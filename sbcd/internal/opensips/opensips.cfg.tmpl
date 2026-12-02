@@ -1,0 +1,484 @@
+#
+# OpenSBC - OpenSIPS script
+#
+# GENERATED FILE - DO NOT EDIT.
+# sbcd renders this file from sbcd/internal/opensips/opensips.cfg.tmpl
+# every time network or security settings change. Trunks, routes and
+# access lists live in db_text tables next to this file and are reloaded
+# live through the management interface, without a restart.
+#
+
+####### Global parameters #########
+
+log_level={{.LogLevel}}
+xlog_level={{.LogLevel}}
+stderror_enabled=yes
+syslog_enabled=no
+
+udp_workers={{.Workers}}
+tcp_workers={{.Workers}}
+open_files_limit=4096
+
+# Do not reveal what we are.
+server_signature=no
+user_agent_header="User-Agent: {{.UserAgent}}"
+server_header="Server: {{.UserAgent}}"
+
+# Public side ("pub"): carriers and anything reached over the internet.
+socket=udp:{{.SipIP}}:{{.PublicPort}}{{if .PublicIP}} as {{.PublicIP}}:{{.PublicPort}}{{end}}
+{{- if .TCP}}
+socket=tcp:{{.SipIP}}:{{.PublicPort}}{{if .PublicIP}} as {{.PublicIP}}:{{.PublicPort}}{{end}}
+{{- end}}
+{{- if .TLS}}
+socket=tls:{{.SipIP}}:{{.TLSPort}}{{if .PublicIP}} as {{.PublicIP}}:{{.TLSPort}}{{end}}
+{{- end}}
+
+# Private side ("priv"): PBXs such as Asterisk on the local network.
+socket=udp:{{.SipIP}}:{{.PrivatePort}}
+{{- if .TCP}}
+socket=tcp:{{.SipIP}}:{{.PrivatePort}}
+{{- end}}
+
+# HEP socket used to mirror SIP to sbcd's trace collector.
+socket=hep_udp:127.0.0.1:{{.HEPSourcePort}}
+
+####### Modules #########
+
+mpath="/usr/lib/x86_64-linux-gnu/opensips/modules/"
+
+loadmodule "signaling.so"
+loadmodule "sl.so"
+loadmodule "tm.so"
+modparam("tm", "fr_timeout", 5)
+modparam("tm", "fr_inv_timeout", {{.RingTimeout}})
+modparam("tm", "restart_fr_on_each_reply", 0)
+modparam("tm", "onreply_avp_mode", 1)
+
+loadmodule "rr.so"
+loadmodule "maxfwd.so"
+loadmodule "sipmsgops.so"
+loadmodule "textops.so"
+loadmodule "cfgutils.so"
+loadmodule "mathops.so"
+
+loadmodule "proto_udp.so"
+{{- if .TCP}}
+loadmodule "proto_tcp.so"
+{{- end}}
+{{- if .TLS}}
+loadmodule "tls_openssl.so"
+loadmodule "tls_mgm.so"
+modparam("tls_mgm", "server_domain", "default")
+modparam("tls_mgm", "certificate", "[default]{{.TLSCert}}")
+modparam("tls_mgm", "private_key", "[default]{{.TLSKey}}")
+modparam("tls_mgm", "verify_cert", "[default]0")
+modparam("tls_mgm", "require_cert", "[default]0")
+modparam("tls_mgm", "tls_method", "[default]TLSv1_2-")
+modparam("tls_mgm", "client_domain", "defaultc")
+modparam("tls_mgm", "verify_cert", "[defaultc]0")
+modparam("tls_mgm", "tls_method", "[defaultc]TLSv1_2-")
+loadmodule "proto_tls.so"
+{{- end}}
+loadmodule "proto_hep.so"
+modparam("proto_hep", "hep_id", "[sbc]127.0.0.1:{{.HEPPort}};transport=udp;version=3")
+modparam("proto_hep", "hep_capture_id", 2001)
+
+# Management interface: JSON-RPC over UDP, localhost only.
+loadmodule "mi_datagram.so"
+modparam("mi_datagram", "socket_name", "udp:127.0.0.1:{{.MIPort}}")
+
+# Events (CDRs, security alerts) pushed to sbcd as JSON-RPC datagrams.
+loadmodule "event_datagram.so"
+
+# Settings tables, written by sbcd.
+loadmodule "db_text.so"
+modparam("db_text", "db_mode", 0)
+
+loadmodule "dialog.so"
+modparam("dialog", "dlg_match_mode", 1)
+modparam("dialog", "default_timeout", {{.MaxCallDuration}})
+modparam("dialog", "profiles_with_value", "calls_in ; calls_out")
+modparam("dialog", "db_mode", 0)
+
+loadmodule "topology_hiding.so"
+modparam("topology_hiding", "force_dialog", 1)
+
+loadmodule "nathelper.so"
+modparam("nathelper", "received_avp", "$avp(rcv)")
+
+loadmodule "rtpengine.so"
+modparam("rtpengine", "rtpengine_sock", "udp:127.0.0.1:{{.RTPEnginePort}}")
+modparam("rtpengine", "rtpengine_disable_tout", 10)
+
+loadmodule "permissions.so"
+modparam("permissions", "db_url", "text://{{.DBTextDir}}")
+modparam("permissions", "address_table", "address")
+
+loadmodule "drouting.so"
+modparam("drouting", "db_url", "text://{{.DBTextDir}}")
+modparam("drouting", "probing_interval", 30)
+modparam("drouting", "probing_from", "sip:ping@{{if .PublicIP}}{{.PublicIP}}{{else}}{{.SipIP}}{{end}}")
+modparam("drouting", "probing_reply_codes", "404,405,484,486")
+
+loadmodule "uac_auth.so"
+modparam("uac_auth", "auth_username_avp", "$avp(auth_user)")
+modparam("uac_auth", "auth_password_avp", "$avp(auth_pass)")
+modparam("uac_auth", "auth_realm_avp", "$avp(auth_realm)")
+loadmodule "uac.so"
+modparam("uac", "restore_mode", "auto")
+
+loadmodule "uac_registrant.so"
+modparam("uac_registrant", "db_url", "text://{{.DBTextDir}}")
+modparam("uac_registrant", "timer_interval", 60)
+
+loadmodule "pike.so"
+modparam("pike", "sampling_time_unit", {{.PikeWindow}})
+modparam("pike", "reqs_density_per_unit", {{.PikeRequests}})
+modparam("pike", "remove_latency", 120)
+
+loadmodule "ratelimit.so"
+modparam("ratelimit", "timer_interval", 1)
+
+loadmodule "acc.so"
+modparam("acc", "early_media", 0)
+modparam("acc", "report_cancels", 1)
+modparam("acc", "detect_direction", 1)
+modparam("acc", "extra_fields", "evi: src_ep; dst_ep; caller; callee; src_ip; dst_uri; mos; hangup_by")
+
+loadmodule "tracer.so"
+modparam("tracer", "trace_id", "[sbc]uri=hep:sbc")
+
+loadmodule "statistics.so"
+modparam("statistics", "variable", "sbc_rejected_untrusted")
+modparam("statistics", "variable", "sbc_rejected_scanner")
+modparam("statistics", "variable", "sbc_rejected_flood")
+modparam("statistics", "variable", "sbc_rejected_blocked")
+modparam("statistics", "variable", "sbc_rejected_ratelimit")
+modparam("statistics", "variable", "sbc_rejected_noroute")
+modparam("statistics", "variable", "sbc_rejected_capacity")
+
+####### Routing logic ########
+
+startup_route {
+	# Custom security event, delivered to sbcd for its security log.
+	if (!subscribe_event("E_SBC_SECURITY", "udp:127.0.0.1:{{.EventPort}}", 0))
+		xlog("L_WARN", "could not subscribe E_SBC_SECURITY\n");
+	if (!subscribe_event("E_ACC_CDR", "udp:127.0.0.1:{{.EventPort}}", 0))
+		xlog("L_WARN", "could not subscribe E_ACC_CDR\n");
+	if (!subscribe_event("E_ACC_MISSED_EVENT", "udp:127.0.0.1:{{.EventPort}}", 0))
+		xlog("L_WARN", "could not subscribe E_ACC_MISSED_EVENT\n");
+}
+
+route {
+	if (!mf_process_maxfwd_header(10)) {
+		send_reply(483, "Too Many Hops");
+		exit;
+	}
+
+	# 1. Blocked addresses are dropped silently.
+	if (check_source_address({{.BlockGroup}})) {
+		update_stat("sbc_rejected_blocked", 1);
+		exit;
+	}
+
+	# 2. Known scanners are dropped silently and reported.
+	if ($ua =~ "{{.ScannerRegex}}") {
+		update_stat("sbc_rejected_scanner", 1);
+		$var(reason) = "scanner";
+		route(security_event);
+		exit;
+	}
+
+	# 3. Who is talking? Every trunk and PBX is in the address table.
+	$avp(ctx) = NULL;
+	if (check_source_address(0, $avp(ctx))) {
+		$var(trusted) = 1;
+		$avp(src_ep) = $(avp(ctx){param.value,ep}{s.int});
+	} else {
+		$var(trusted) = 0;
+		# Flood protection only applies to sources we do not know.
+		if (!pike_check_req()) {
+			update_stat("sbc_rejected_flood", 1);
+			$var(reason) = "flood";
+			route(security_event);
+			exit;
+		}
+	}
+
+	# 4. In-dialog requests.
+	if (has_totag()) {
+		if (is_method("ACK") && t_check_trans()) {
+			t_relay();
+			exit;
+		}
+		if (!topology_hiding_match()) {
+			if (is_method("ACK"))
+				exit;
+			send_reply(481, "Call/Transaction Does Not Exist");
+			exit;
+		}
+		if (is_method("BYE")) {
+			if ($DLG_dir == "downstream")
+				$var(hangup_by) = "caller";
+			else
+				$var(hangup_by) = "callee";
+			$var(mos) = $rtpstat(MOS-average);
+			if ($var(mos) != NULL)
+				$acc_extra(mos) = $var(mos);
+			$acc_extra(hangup_by) = $var(hangup_by);
+			rtpengine_delete();
+		} else if (has_body("application/sdp")) {
+			route(media_request);
+		}
+		route(relay);
+		exit;
+	}
+
+	if (is_method("CANCEL")) {
+		if (t_check_trans()) {
+			rtpengine_delete();
+			t_relay();
+		}
+		exit;
+	}
+	t_check_trans();
+
+	# 5. Out-of-dialog requests from strangers are not answered.
+	if ($var(trusted) == 0) {
+		update_stat("sbc_rejected_untrusted", 1);
+		if (is_method("INVITE|REGISTER")) {
+			$var(reason) = "untrusted";
+			route(security_event);
+		}
+		exit;
+	}
+
+	if (is_method("OPTIONS")) {
+		send_reply(200, "OK");
+		exit;
+	}
+	if (!is_method("INVITE")) {
+		send_reply(405, "Method Not Allowed");
+		exit;
+	}
+	if (loose_route()) {
+		send_reply(403, "Preload Route denied");
+		exit;
+	}
+
+	route(new_call);
+}
+
+route[new_call] {
+	# Per-endpoint calls per second.
+	$var(cps) = $(avp(ctx){param.value,cps}{s.int});
+	if ($var(cps) > 0) {
+		if (!rl_check("cps_$avp(src_ep)", $var(cps), "TAILDROP")) {
+			update_stat("sbc_rejected_ratelimit", 1);
+			send_reply(503, "Rate Limit Exceeded");
+			exit;
+		}
+	}
+
+	# Stateful from here on, so rejected calls still produce call records.
+	t_newtran();
+	create_dialog("B");
+	do_accounting("evi", "cdr|missed|failed");
+	$dlg_val(src_ep) = $avp(src_ep);
+	$acc_extra(src_ep) = $avp(src_ep);
+	$acc_extra(src_ip) = $si;
+	$acc_extra(caller) = $fU;
+	$acc_extra(callee) = $rU;
+	$dlg_val(src_media) = $(avp(ctx){param.value,media});
+	$dlg_val(src_net) = $(avp(ctx){param.value,net});
+
+	# Per-endpoint concurrent call limit, inbound side.
+	set_dlg_profile("calls_in", $avp(src_ep));
+	$var(limit) = $(avp(ctx){param.value,limit}{s.int});
+	if ($var(limit) > 0) {
+		get_profile_size("calls_in", $avp(src_ep), $var(n));
+		if ($var(n) > $var(limit)) {
+			update_stat("sbc_rejected_capacity", 1);
+			send_reply(503, "Too Many Calls");
+			exit;
+		}
+	}
+
+	# Pick destinations from the routing table for this source.
+	if (!do_routing($avp(src_ep), "F", , $avp(rule_attrs), $avp(gw_attrs))) {
+		update_stat("sbc_rejected_noroute", 1);
+		send_reply(404, "No Route");
+		exit;
+	}
+
+	trace("sbc", "d");
+
+	# Topology hiding: strip Via/Record-Route/Contact (module), give the
+	# other side a fresh Call-ID ("C"), and put our own address in From/To.
+	if ($(avp(gw_attrs){param.value,net}) == "priv")
+		$var(myhost) = "{{.SipIP}}";
+	else
+		$var(myhost) = "{{if .PublicIP}}{{.PublicIP}}{{else}}{{.SipIP}}{{end}}";
+	$var(new_from) = "sip:" + $fU + "@" + $var(myhost);
+	$var(new_to) = "sip:" + $rU + "@" + $rd;
+	uac_replace_from(, $var(new_from));
+	uac_replace_to(, $var(new_to));
+	topology_hiding("UC");
+	t_on_failure("next_gw");
+	route(to_gateway);
+}
+
+# Prepare the request for the gateway chosen by drouting ($avp(gw_attrs)).
+route[to_gateway] {
+	$var(dst_ep) = $(avp(gw_attrs){param.value,ep});
+	$var(dst_limit) = $(avp(gw_attrs){param.value,limit}{s.int});
+	if ($var(dst_limit) > 0) {
+		get_profile_size("calls_out", $var(dst_ep), $var(n));
+		if ($var(n) >= $var(dst_limit)) {
+			xlog("L_INFO", "endpoint $var(dst_ep) is full, trying next\n");
+			if (use_next_gw(, , $avp(gw_attrs))) {
+				route(to_gateway);
+				exit;
+			}
+			update_stat("sbc_rejected_capacity", 1);
+			send_reply(503, "All Destinations Busy");
+			exit;
+		}
+	}
+	unset_dlg_profile("calls_out");
+	set_dlg_profile("calls_out", $var(dst_ep));
+	$dlg_val(dst_ep) = $var(dst_ep);
+	$acc_extra(dst_ep) = $var(dst_ep);
+	$acc_extra(dst_uri) = $ru;
+	$dlg_val(dst_media) = $(avp(gw_attrs){param.value,media});
+	$dlg_val(dst_net) = $(avp(gw_attrs){param.value,net});
+	$dlg_val(dst_auth) = $(avp(gw_attrs){param.value,user});
+
+	if (has_body("application/sdp")) {
+		route(media_request);
+		if ($var(media_ok) != 1) {
+			xlog("L_ERR", "rtpengine unavailable, rejecting $ci\n");
+			send_reply(503, "Media Unavailable");
+			exit;
+		}
+	}
+
+	route(relay);
+}
+
+# rtpengine flags for traffic heading towards the callee (downstream)
+# or back towards the caller (upstream).
+route[media_flags] {
+	if ($DLG_dir == "upstream") {
+		$var(from_net) = $dlg_val(dst_net);
+		$var(to_net) = $dlg_val(src_net);
+		$var(to_media) = $dlg_val(src_media);
+	} else {
+		$var(from_net) = $dlg_val(src_net);
+		$var(to_net) = $dlg_val(dst_net);
+		$var(to_media) = $dlg_val(dst_media);
+	}
+	$var(rflags) = "replace-origin replace-session-connection ICE=remove";
+	if ($var(from_net) != NULL && $var(to_net) != NULL)
+		$var(rflags) = $var(rflags) + " direction=" + $var(from_net) + " direction=" + $var(to_net);
+	if ($var(to_media) == "srtp")
+		$var(rflags) = $var(rflags) + " RTP/SAVP";
+	else
+		$var(rflags) = $var(rflags) + " RTP/AVP";
+}
+
+route[media_request] {
+	route(media_flags);
+	$var(media_ok) = 0;
+	if (rtpengine_offer($var(rflags)))
+		$var(media_ok) = 1;
+}
+
+onreply_route[media_reply] {
+	if ($rs =~ "^(18[0-9]|2[0-9][0-9])$" && has_body("application/sdp")) {
+		# A reply travels the opposite way of the request it answers.
+		if ($DLG_dir == "upstream") {
+			$var(from_net) = $dlg_val(dst_net);
+			$var(to_net) = $dlg_val(src_net);
+			$var(to_media) = $dlg_val(src_media);
+		} else {
+			$var(from_net) = $dlg_val(src_net);
+			$var(to_net) = $dlg_val(dst_net);
+			$var(to_media) = $dlg_val(dst_media);
+		}
+		$var(rflags) = "replace-origin replace-session-connection ICE=remove";
+		if ($var(from_net) != NULL && $var(to_net) != NULL)
+			$var(rflags) = $var(rflags) + " direction=" + $var(to_net) + " direction=" + $var(from_net);
+		rtpengine_answer($var(rflags));
+	}
+}
+
+route[relay] {
+	if (is_method("INVITE|UPDATE"))
+		t_on_reply("media_reply");
+	if (!t_relay()) {
+		send_reply(500, "Internal Error");
+	}
+	exit;
+}
+
+failure_route[next_gw] {
+	if (t_was_cancelled()) {
+		rtpengine_delete();
+		exit;
+	}
+
+	# Carrier asked for credentials: answer with the trunk's own.
+	if (t_check_status("401|407") && $(avp(gw_attrs){param.value,user}) != NULL && $(avp(gw_attrs){param.value,user}) != "") {
+		if ($avp(auth_tried) == NULL) {
+			$avp(auth_tried) = 1;
+			$avp(auth_user) = $(avp(gw_attrs){param.value,user}{s.decode.hexa});
+			$avp(auth_pass) = $(avp(gw_attrs){param.value,pass}{s.decode.hexa});
+			# uac_auth only answers a challenge whose realm matches ours,
+			# so take the realm from the challenge itself.
+			$var(chal) = $(<reply>hdr(Proxy-Authenticate));
+			if ($var(chal) == NULL)
+				$var(chal) = $(<reply>hdr(WWW-Authenticate));
+			$avp(auth_realm) = $(var(chal){re.subst,/^.*realm="([^"]*)".*$/\1/});
+			if (uac_auth()) {
+				t_on_failure("next_gw");
+				t_on_reply("media_reply");
+				t_relay();
+				exit;
+			}
+		}
+	}
+
+	# Gateway failed or is unreachable: try the next one in the route.
+	if (t_check_status("(408)|(5[0-9][0-9])") || ($T_reply_code == 0)) {
+		$avp(auth_tried) = NULL;
+		if (use_next_gw(, , $avp(gw_attrs))) {
+			xlog("L_INFO", "failing over $ci to $ru\n");
+			t_on_failure("next_gw");
+			route(to_gateway);
+			exit;
+		}
+	}
+	rtpengine_delete();
+}
+
+route[security_event] {
+	# Note: assigning NULL to an AVP deletes it, so never push a NULL here.
+	$var(ua) = "";
+	if ($ua != NULL)
+		$var(ua) = $(ua{s.escape.common});
+	$var(ruri) = $(ru{s.escape.common});
+	$avp(sec_names) = "ip";
+	$avp(sec_vals) = $si;
+	$avp(sec_names) = "reason";
+	$avp(sec_vals) = $var(reason);
+	$avp(sec_names) = "method";
+	$avp(sec_vals) = $rm;
+	$avp(sec_names) = "ua";
+	$avp(sec_vals) = $var(ua);
+	$avp(sec_names) = "ruri";
+	$avp(sec_vals) = $var(ruri);
+	raise_event("E_SBC_SECURITY", $avp(sec_names), $avp(sec_vals));
+	$avp(sec_names) := NULL;
+	$avp(sec_vals) := NULL;
+}

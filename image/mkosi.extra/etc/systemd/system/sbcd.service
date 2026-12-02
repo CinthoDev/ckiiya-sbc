@@ -1,0 +1,30 @@
+[Unit]
+Description=OpenSBC control service (web UI, API, config generator)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sbc
+Group=sbc
+EnvironmentFile=-/etc/default/opensbc
+ExecStart=/usr/local/bin/sbcd -data /var/lib/sbc
+Restart=always
+RestartSec=2
+StateDirectory=sbc
+StateDirectoryMode=0750
+# Hardening: sbcd only needs its data directory and the network.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenSBC media relay (rtpengine, supervised)
+After=sbcd.service
+Wants=sbcd.service
+
+[Service]
+Environment=SBC_DATA_DIR=/var/lib/sbc
+ExecStart=/usr/local/lib/opensbc/supervise-rtpengine.sh
+Restart=always
+RestartSec=2
+KillMode=mixed
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

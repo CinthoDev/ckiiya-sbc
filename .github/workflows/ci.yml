@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_image:
+        description: Also build the appliance disk image
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: sbcd/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Web UI
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Go vet and unit tests
+        working-directory: sbcd
+        run: go vet ./... && go test ./...
+      - name: OpenSIPS config check
+        run: |
+          docker build -t opensbc/opensips:ci opensips
+          mkdir -p /tmp/sbc
+          cd sbcd && go run ./cmd/sbcd -data /tmp/sbc -listen 127.0.0.1:18080 & sleep 5; kill %1 || true
+          docker run --rm -v /tmp/sbc:/tmp/sbc --entrypoint opensips opensbc/opensips:ci -C -f /tmp/sbc/opensips/opensips.cfg 2>&1 | tee /tmp/check.log
+          grep -q "config file ok" /tmp/check.log
+
+  e2e:
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        env: { SBC_ADMIN_USER: admin, SBC_ADMIN_PASSWORD: ci-password-123 }
+        run: docker compose up -d --build && sleep 20 && docker compose ps
+      - name: End-to-end SIP tests
+        run: SBC_IP=$(hostname -I | awk '{print $1}') ADMIN_PASSWORD=ci-password-123 tests/e2e.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
+
+  image:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_image
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: sbcd/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Install mkosi
+        run: |
+          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils zstd systemd-boot-efi
+          pipx install git+https://github.com/systemd/mkosi.git@v25.3
+      - name: Build image
+        run: sudo env "PATH=$PATH" ./image/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opensbc-image
+          path: image/build/opensbc_*.qcow2

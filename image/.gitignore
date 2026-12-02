@@ -1,0 +1,6 @@
+build/
+mkosi.extra/usr/local/bin/
+mkosi.extra/usr/local/lib/opensbc/
+mkosi.extra/etc/apt/sources.list.d/
+mkosi.extra/etc/apt/keyrings/
+mkosi.sandbox/etc/apt/keyrings/
