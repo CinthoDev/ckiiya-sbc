@@ -1,15 +1,15 @@
 #!/bin/sh
-# Runs rtpengine with the config rendered by sbcd and restarts it when the
+# Runs rtpengine with the config rendered by ckiiya-sbc and restarts it when the
 # config changes (only happens when network settings change).
 set -u
-CONF="${SBC_DATA_DIR:-/var/lib/sbc}/rtpengine/rtpengine.conf"
+CONF="${SBC_DATA_DIR:-/var/lib/ckiiya-sbc}/rtpengine/rtpengine.conf"
 PID=""
 stop() {
 	[ -n "$PID" ] || return 0
 	kill -TERM "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; PID=""
 }
 trap 'stop; exit 0' TERM INT
-echo "waiting for $CONF from sbcd..."
+echo "waiting for $CONF from ckiiya-sbc..."
 while [ ! -s "$CONF" ]; do sleep 1; done
 SUM=""
 while :; do

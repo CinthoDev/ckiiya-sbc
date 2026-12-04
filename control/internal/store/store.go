@@ -1,4 +1,4 @@
-// Package store keeps all sbcd state in a single SQLite file: settings,
+// Package store keeps all ckiiya-sbc state in a single SQLite file: settings,
 // trunks, routes, users, call records, security events, SIP traces and
 // metric samples.
 package store

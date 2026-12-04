@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test against a running OpenSBC stack (docker compose up).
+# End-to-end test against a running Ckiiya SBC stack (docker compose up).
 #
 # Starts SIPp containers that play a carrier and an Asterisk PBX on a Docker
 # bridge network, configures the SBC through its API, places calls both ways

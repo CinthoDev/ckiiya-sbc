@@ -1,4 +1,4 @@
-# OpenSBC: OpenSIPS + rtpengine + sbcd (web UI and API).
+# Ckiiya SBC: OpenSIPS + rtpengine + ckiiya-sbc (web UI and API).
 #
 #   docker compose up -d --build
 #   open http://<this-host>:8080 and create the first admin account
@@ -6,22 +6,22 @@
 # All three services use host networking: SIP and the RTP port range must be
 # reachable directly, and the services talk to each other over 127.0.0.1.
 
-name: opensbc
+name: ckiiya-sbc
 
 x-common: &common
   network_mode: host
   restart: unless-stopped
   volumes:
-    - sbc-data:/var/lib/sbc
+    - sbc-data:/var/lib/ckiiya-sbc
   logging:
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
 
 services:
-  sbcd:
+  ckiiya-sbc:
     <<: *common
     build: { context: ., args: { VERSION: "1.0.0" } }
-    image: opensbc/sbcd:1.0.0
+    image: ckiiya/sbc:1.0.0
     environment:
       SBC_LISTEN: "${SBC_LISTEN:-:8080}"
       # Optional: create this admin on first start instead of the setup screen.
@@ -34,14 +34,14 @@ services:
   opensips:
     <<: *common
     build: ./opensips
-    image: opensbc/opensips:1.0.0
-    depends_on: [sbcd, rtpengine]
+    image: ckiiya/sbc-opensips:1.0.0
+    depends_on: [ckiiya-sbc, rtpengine]
 
   rtpengine:
     <<: *common
     build: ./rtpengine
-    image: opensbc/rtpengine:1.0.0
-    depends_on: [sbcd]
+    image: ckiiya/sbc-rtpengine:1.0.0
+    depends_on: [ckiiya-sbc]
 
 volumes:
   sbc-data:

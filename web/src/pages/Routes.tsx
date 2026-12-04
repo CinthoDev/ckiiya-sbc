@@ -49,12 +49,12 @@ function RouteForm({ initial, eps, onClose, onSaved }: { initial: Route; eps: En
 
       <h4 className="mt-6 mb-2 text-xs font-semibold tracking-wide text-ink-2 uppercase">When the call comes from</h4>
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => set('sources', [])} className={`rounded-lg px-3 py-1.5 text-sm ring-1 ring-[var(--ring)] ${r.sources.length === 0 ? 'bg-accent text-white' : 'bg-surface'}`}>Any trunk or PBX</button>
+        <button onClick={() => set('sources', [])} className={`rounded-lg px-3 py-1.5 text-sm ring-1 ring-[var(--ring)] ${r.sources.length === 0 ? 'bg-primary text-primary-ink' : 'bg-surface'}`}>Any trunk or PBX</button>
         {eps.map((e) => {
           const on = r.sources.includes(e.id)
           return (
             <button key={e.id} onClick={() => set('sources', on ? r.sources.filter((x) => x !== e.id) : [...r.sources, e.id])}
-              className={`rounded-lg px-3 py-1.5 text-sm ring-1 ring-[var(--ring)] ${on ? 'bg-accent text-white' : 'bg-surface'}`}>{e.name}</button>
+              className={`rounded-lg px-3 py-1.5 text-sm ring-1 ring-[var(--ring)] ${on ? 'bg-primary text-primary-ink' : 'bg-surface'}`}>{e.name}</button>
           )
         })}
       </div>

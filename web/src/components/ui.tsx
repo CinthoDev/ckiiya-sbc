@@ -35,7 +35,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; busy?: boolean; icon?: ReactNode }
 export function Button({ variant = 'secondary', busy, icon, className, children, disabled, ...rest }: BtnProps) {
   const styles = {
-    primary: 'bg-accent text-white hover:brightness-110',
+    primary: 'bg-primary text-primary-ink font-semibold hover:brightness-105',
     secondary: 'bg-surface ring-1 ring-[var(--ring)] text-ink hover:bg-surface-2',
     danger: 'bg-critical text-white hover:brightness-110',
     ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
@@ -62,7 +62,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
   )
 }
 
-const inputCls = 'h-9 w-full rounded-lg bg-surface px-3 text-sm text-ink ring-1 ring-[var(--ring)] outline-none placeholder:text-ink-2/60 focus:ring-2 focus:ring-accent'
+const inputCls = 'h-9 w-full rounded-lg bg-surface px-3 text-sm text-ink ring-1 ring-[var(--ring)] outline-none placeholder:text-ink-2/60 focus:ring-2 focus:ring-focus'
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />
@@ -90,7 +90,7 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={cx('relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition', checked ? 'bg-accent' : 'bg-[var(--axis)]')}
+        className={cx('relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition', checked ? 'bg-primary' : 'bg-[var(--axis)]')}
       >
         <span className={cx('absolute top-0.5 size-4 rounded-full bg-white shadow transition', checked ? 'left-[18px]' : 'left-0.5')} />
       </button>

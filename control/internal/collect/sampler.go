@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/opensips"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/opensips"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
 )
 
 // Snapshot is the most recent view of the box, served to the dashboard.

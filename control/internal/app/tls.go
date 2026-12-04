@@ -26,7 +26,7 @@ func EnsureSelfSigned(certPath, keyPath string) error {
 	serial, _ := rand.Int(rand.Reader, big.NewInt(1<<62))
 	tmpl := x509.Certificate{
 		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "OpenSBC self-signed"},
+		Subject:               pkix.Name{CommonName: "Ckiiya SBC self-signed"},
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().AddDate(5, 0, 0),
 		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,

@@ -1,14 +1,14 @@
-# Installing OpenSBC
+# Installing Ckiiya SBC
 
 ## Option A: Docker Compose (any Linux host)
 
 ```sh
-git clone <repo> opensbc && cd opensbc
+git clone <repo> ckiiya-sbc && cd ckiiya-sbc
 cp .env.example .env              # optional: change the UI port, pre-create the admin
 docker compose up -d --build
 ```
 
-Data (settings, call records, traces) lives in the `opensbc_sbc-data` volume.
+Data (settings, call records, traces) lives in the `ckiiya-sbc_sbc-data` volume.
 Back it up with the UI (Settings → Backup) or by copying the volume.
 
 Upgrading: `git pull && docker compose up -d --build`.
@@ -22,12 +22,12 @@ sudo apt install mkosi qemu-utils zstd systemd-boot-efi   # mkosi >= 24
 sudo ./image/build.sh
 ```
 
-You get `image/build/opensbc_1.0.0.qcow2` (and `.raw.zst`).
+You get `image/build/ckiiya-sbc-1.0.0-amd64.qcow2` (and `.raw.zst`).
 
 - **Proxmox / KVM**: create a VM with UEFI (OVMF) firmware, 1 to 2 vCPU,
   1 to 2 GB RAM, and import the qcow2 as its disk
-  (`qm importdisk <vmid> opensbc_1.0.0.qcow2 <storage>`).
-- **Bare metal**: `zstd -dc opensbc_1.0.0.raw.zst | sudo dd of=/dev/sdX bs=4M status=progress`.
+  (`qm importdisk <vmid> ckiiya-sbc-1.0.0-amd64.qcow2 <storage>`).
+- **Bare metal**: `zstd -dc ckiiya-sbc_1.0.0.raw.zst | sudo dd of=/dev/sdX bs=4M status=progress`.
 - **Cloud**: upload the raw image as a custom image (UEFI boot).
 
 The root partition grows to the disk size on first boot. The network uses
@@ -47,8 +47,8 @@ mounting the image before first boot, or from the VM console:
 
 Then open `http://<address>:8080` and create the admin account.
 
-Services: `sbcd`, `opensbc-opensips`, `opensbc-rtpengine`
-(`journalctl -u sbcd -f`). The firewall is `/etc/nftables.conf`; adjust the
+Services: `ckiiya-sbc`, `ckiiya-sbc-opensips`, `ckiiya-sbc-rtpengine`
+(`journalctl -u ckiiya-sbc -f`). The firewall is `/etc/nftables.conf`; adjust the
 RTP range there if you change it in Settings.
 
 ## Sizing
@@ -63,4 +63,4 @@ RTP range there if you change it in Settings.
 
 The UI listens on port 8080 over plain HTTP. Restrict it to your management
 network in the firewall, or serve it over HTTPS by setting `SBC_WEB_CERT` and
-`SBC_WEB_KEY` (in `.env` or `/etc/default/opensbc`).
+`SBC_WEB_KEY` (in `.env` or `/etc/default/ckiiya-sbc`).

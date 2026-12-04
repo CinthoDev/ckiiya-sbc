@@ -3,5 +3,5 @@ bin/
 *.db
 *.db-shm
 *.db-wal
-sbcd/internal/webui/dist/*
-!sbcd/internal/webui/dist/.keep
+control/internal/webui/dist/*
+!control/internal/webui/dist/.keep

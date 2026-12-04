@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
 )
 
 // EventSink is told about security events so it can decide to ban.

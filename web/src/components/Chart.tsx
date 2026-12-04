@@ -79,7 +79,7 @@ export function TimeChart({ points, unit = '', digits = 1, height = 160, from, t
       <svg width={w} height={height} className="block overflow-visible">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
+            <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} />
             <text x={padL - 6} y={y(t) + 3.5} textAnchor="end" fontSize={10.5} fill="var(--ink-2)" className="tabular">{fmtNum(t, t < 10 && t % 1 ? 1 : 0)}</text>
           </g>
         ))}
@@ -138,7 +138,7 @@ export function BarList({ rows, unit = '' }: { rows: { label: string; value: num
 
 /** A meter for a percentage (CPU, memory, disk). Status color only past thresholds, with a text label. */
 export function Meter({ label, value, warnAt = 70, critAt = 90 }: { label: string; value: number; warnAt?: number; critAt?: number }) {
-  const state = value >= critAt ? 'critical' : value >= warnAt ? 'serious' : 'series-1'
+  const state = value >= critAt ? 'critical' : value >= warnAt ? 'warn' : 'series-1'
   const word = value >= critAt ? 'High' : value >= warnAt ? 'Elevated' : ''
   return (
     <div>

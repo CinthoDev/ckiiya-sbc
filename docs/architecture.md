@@ -1,11 +1,11 @@
 # Architecture
 
-Three processes share one data directory (`/var/lib/sbc`) and talk over
+Three processes share one data directory (`/var/lib/ckiiya-sbc`) and talk over
 localhost only.
 
 | Process | Role |
 |---|---|
-| **sbcd** | Owns all state in SQLite (`sbc.db`). Serves the API and the UI. Renders `opensips/opensips.cfg`, the db_text tables in `opensips/db/`, and `rtpengine/rtpengine.conf`. Receives CDR and security events, and HEP traces. Samples statistics every 10 s. |
+| **ckiiya-sbc** | Owns all state in SQLite (`sbc.db`). Serves the API and the UI. Renders `opensips/opensips.cfg`, the db_text tables in `opensips/db/`, and `rtpengine/rtpengine.conf`. Receives CDR and security events, and HEP traces. Samples statistics every 10 s. |
 | **OpenSIPS** | The SBC. Run by `supervise.sh`, which syntax-checks every new `opensips.cfg` (`opensips -C`) before restarting, so a bad config never takes the SBC down; the result is written to `opensips/status.json` and shown in the UI. |
 | **rtpengine** | Media relay with two logical interfaces, `pub` and `priv`. Userspace forwarding. |
 
@@ -13,12 +13,12 @@ localhost only.
 
 | From → to | Channel | Used for |
 |---|---|---|
-| sbcd → OpenSIPS | db_text files + MI `dbt_reload`, `address_reload`, `dr_reload`, `reg_reload` (UDP 8899) | Live changes to trunks, routes, blocklist |
-| sbcd → OpenSIPS | `opensips.cfg` (supervisor restarts) | Listeners, ports, timers, security settings |
-| OpenSIPS → sbcd | event_datagram, JSON (UDP 9070) | `E_ACC_CDR`, `E_ACC_MISSED_EVENT`, `E_SBC_SECURITY` |
-| OpenSIPS → sbcd | HEPv3 (UDP 9060) | SIP traces |
-| sbcd → OpenSIPS | MI `get_statistics`, `dlg_list_ctx`, `dr_gw_status`, `reg_list`, `profile_get_values` | Dashboard, active calls, trunk status |
-| sbcd → rtpengine | Prometheus `/metrics` (HTTP 9101) | Media sessions, packets, bandwidth |
+| ckiiya-sbc → OpenSIPS | db_text files + MI `dbt_reload`, `address_reload`, `dr_reload`, `reg_reload` (UDP 8899) | Live changes to trunks, routes, blocklist |
+| ckiiya-sbc → OpenSIPS | `opensips.cfg` (supervisor restarts) | Listeners, ports, timers, security settings |
+| OpenSIPS → ckiiya-sbc | event_datagram, JSON (UDP 9070) | `E_ACC_CDR`, `E_ACC_MISSED_EVENT`, `E_SBC_SECURITY` |
+| OpenSIPS → ckiiya-sbc | HEPv3 (UDP 9060) | SIP traces |
+| ckiiya-sbc → OpenSIPS | MI `get_statistics`, `dlg_list_ctx`, `dr_gw_status`, `reg_list`, `profile_get_values` | Dashboard, active calls, trunk status |
+| ckiiya-sbc → rtpengine | Prometheus `/metrics` (HTTP 9101) | Media sessions, packets, bandwidth |
 | OpenSIPS → rtpengine | ng protocol (UDP 2223) | Media offer/answer/delete |
 
 ## Call handling (opensips.cfg.tmpl)

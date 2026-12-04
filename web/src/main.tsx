@@ -4,7 +4,8 @@ import './index.css'
 import App from './App'
 
 const saved = localStorage.getItem('sbc-theme')
-document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+// Dark is the default; light only when the user chose it.
+document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

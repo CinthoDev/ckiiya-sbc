@@ -1,16 +1,16 @@
-.PHONY: all ui sbcd test up down e2e image
+.PHONY: all ui ckiiya-sbc test up down e2e image
 
-all: sbcd
+all: ckiiya-sbc
 
 ui:
 	cd web && npm ci --no-audit --no-fund && npm run build
-	mkdir -p sbcd/internal/webui/dist && cp -r web/dist/. sbcd/internal/webui/dist/
+	mkdir -p control/internal/webui/dist && cp -r web/dist/. control/internal/webui/dist/
 
-sbcd: ui
-	cd sbcd && CGO_ENABLED=0 go build -tags timetzdata -trimpath -o ../bin/sbcd ./cmd/sbcd
+ckiiya-sbc: ui
+	cd control && CGO_ENABLED=0 go build -tags timetzdata -trimpath -o ../bin/ckiiya-sbc ./cmd/ckiiya-sbc
 
 test:
-	cd sbcd && go vet ./... && go test ./...
+	cd control && go vet ./... && go test ./...
 
 up:
 	docker compose up -d --build

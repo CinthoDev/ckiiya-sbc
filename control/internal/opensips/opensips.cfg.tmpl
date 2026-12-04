@@ -1,8 +1,8 @@
 #
-# OpenSBC - OpenSIPS script
+# Ckiiya SBC - OpenSIPS script
 #
 # GENERATED FILE - DO NOT EDIT.
-# sbcd renders this file from sbcd/internal/opensips/opensips.cfg.tmpl
+# ckiiya-sbc renders this file from control/internal/opensips/opensips.cfg.tmpl
 # every time network or security settings change. Trunks, routes and
 # access lists live in db_text tables next to this file and are reloaded
 # live through the management interface, without a restart.
@@ -20,9 +20,14 @@ tcp_workers={{.Workers}}
 open_files_limit=4096
 
 # Do not reveal what we are.
-server_signature=no
+{{- if .UserAgent}}
+server_signature=yes
 user_agent_header="User-Agent: {{.UserAgent}}"
 server_header="Server: {{.UserAgent}}"
+{{- else}}
+# No Server / User-Agent header on messages the SBC generates itself.
+server_signature=no
+{{- end}}
 
 # Public side ("pub"): carriers and anything reached over the internet.
 socket=udp:{{.SipIP}}:{{.PublicPort}}{{if .PublicIP}} as {{.PublicIP}}:{{.PublicPort}}{{end}}
@@ -39,7 +44,7 @@ socket=udp:{{.SipIP}}:{{.PrivatePort}}
 socket=tcp:{{.SipIP}}:{{.PrivatePort}}
 {{- end}}
 
-# HEP socket used to mirror SIP to sbcd's trace collector.
+# HEP socket used to mirror SIP to ckiiya-sbc's trace collector.
 socket=hep_udp:127.0.0.1:{{.HEPSourcePort}}
 
 ####### Modules #########
@@ -87,10 +92,10 @@ modparam("proto_hep", "hep_capture_id", 2001)
 loadmodule "mi_datagram.so"
 modparam("mi_datagram", "socket_name", "udp:127.0.0.1:{{.MIPort}}")
 
-# Events (CDRs, security alerts) pushed to sbcd as JSON-RPC datagrams.
+# Events (CDRs, security alerts) pushed to ckiiya-sbc as JSON-RPC datagrams.
 loadmodule "event_datagram.so"
 
-# Settings tables, written by sbcd.
+# Settings tables, written by ckiiya-sbc.
 loadmodule "db_text.so"
 modparam("db_text", "db_mode", 0)
 
@@ -160,7 +165,7 @@ modparam("statistics", "variable", "sbc_rejected_capacity")
 ####### Routing logic ########
 
 startup_route {
-	# Custom security event, delivered to sbcd for its security log.
+	# Custom security event, delivered to ckiiya-sbc for its security log.
 	if (!subscribe_event("E_SBC_SECURITY", "udp:127.0.0.1:{{.EventPort}}", 0))
 		xlog("L_WARN", "could not subscribe E_SBC_SECURITY\n");
 	if (!subscribe_event("E_ACC_CDR", "udp:127.0.0.1:{{.EventPort}}", 0))

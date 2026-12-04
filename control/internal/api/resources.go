@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/config"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/config"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
 )
 
 func contextWithUser(ctx context.Context, u store.User) context.Context {
@@ -590,7 +590,7 @@ func (s *Server) backup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	b := backup{Version: 1, Created: time.Now().Unix(), Settings: s.App.Settings(), Endpoints: eps, Routes: rs, Blocklist: bl}
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=opensbc-backup-%s.json", time.Now().Format("20060102-1504")))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=ckiiya-sbc-backup-%s.json", time.Now().Format("20060102-1504")))
 	writeJSON(w, 200, b)
 }
 

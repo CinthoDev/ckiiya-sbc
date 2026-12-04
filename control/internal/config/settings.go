@@ -47,9 +47,9 @@ type Settings struct {
 func Defaults() Settings {
 	return Settings{
 		PublicPort: 5060, PrivatePort: 5080, TCP: true, TLSPort: 5061,
-		TLSCert: "/var/lib/sbc/tls/cert.pem", TLSKey: "/var/lib/sbc/tls/key.pem",
+		TLSCert: "/var/lib/ckiiya-sbc/tls/cert.pem", TLSKey: "/var/lib/ckiiya-sbc/tls/key.pem",
 		RTPMin: 20000, RTPMax: 30000,
-		RingTimeout: 60, MaxCallDuration: 14400, UserAgent: "OpenSBC",
+		RingTimeout: 60, MaxCallDuration: 14400, UserAgent: "",
 		PikeWindow: 2, PikeRequests: 30,
 		ScannerRegex:     "(friendly-scanner|sipvicious|sipcli|sip-scan|sipsak|VaxSIPUserAgent|pplsip|iWar|sundayddr|SIPDROID-scan|Ozeki|smap)",
 		AutoBan:          true,
@@ -126,8 +126,8 @@ func (s Settings) Validate() error {
 			return fmt.Errorf("scanner pattern may not contain quotes or newlines")
 		}
 	}
-	if len(s.UserAgent) == 0 || len(s.UserAgent) > 64 {
-		return fmt.Errorf("user agent must be 1-64 characters")
+	if len(s.UserAgent) > 64 {
+		return fmt.Errorf("product name header must be at most 64 characters")
 	}
 	for _, r := range s.UserAgent + s.TLSCert + s.TLSKey {
 		if r == '"' || r == '\n' || r == '\r' {

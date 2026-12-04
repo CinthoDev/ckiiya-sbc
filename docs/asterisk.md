@@ -1,10 +1,10 @@
 # Connecting Asterisk
 
-OpenSBC treats your Asterisk box as a **PBX** endpoint on the private side.
+Ckiiya SBC treats your Asterisk box as a **PBX** endpoint on the private side.
 Asterisk sends all outside calls to the SBC's private port (5080 by default),
 and the SBC delivers incoming carrier calls to Asterisk.
 
-## 1. In the OpenSBC UI
+## 1. In the Ckiiya SBC UI
 
 **Trunks & PBXs → Add PBX**
 
@@ -31,24 +31,24 @@ type = transport
 protocol = udp
 bind = 0.0.0.0:5060
 
-[opensbc]
+[ckiiya-sbc]
 type = endpoint
 transport = transport-udp
 context = from-sbc            ; incoming calls land here
 disallow = all
 allow = alaw,ulaw             ; G.711 alaw is the norm in Uganda
-aors = opensbc
+aors = ckiiya-sbc
 direct_media = no
 rtp_symmetric = yes
 
-[opensbc]
+[ckiiya-sbc]
 type = aor
 contact = sip:10.0.0.2:5080   ; the SBC's private address and port
 qualify_frequency = 30
 
-[opensbc]
+[ckiiya-sbc]
 type = identify
-endpoint = opensbc
+endpoint = ckiiya-sbc
 match = 10.0.0.2              ; accept calls from the SBC only
 ```
 
@@ -57,8 +57,8 @@ Dial out through the SBC:
 ```ini
 ; /etc/asterisk/extensions.conf
 [from-internal]
-exten => _0XXXXXXXXX,1,Dial(PJSIP/256${EXTEN:1}@opensbc,60)
-exten => _256XXXXXXXXX,1,Dial(PJSIP/${EXTEN}@opensbc,60)
+exten => _0XXXXXXXXX,1,Dial(PJSIP/256${EXTEN:1}@ckiiya-sbc,60)
+exten => _256XXXXXXXXX,1,Dial(PJSIP/${EXTEN}@ckiiya-sbc,60)
 
 [from-sbc]
 exten => _X.,1,Goto(ivr,s,1)  ; or route DIDs to extensions

@@ -1,41 +1,62 @@
 @import "tailwindcss";
+@import "@fontsource/sora/latin-600.css";
+@import "@fontsource/sora/latin-700.css";
+@import "@fontsource/dm-sans/latin-400.css";
+@import "@fontsource/dm-sans/latin-500.css";
+@import "@fontsource/dm-sans/latin-700.css";
+@import "@fontsource/dm-mono/latin-400.css";
+@import "@fontsource/dm-mono/latin-500.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Roles, not raw colors. Values follow the reference data-viz palette:
-   light and dark are separately chosen steps, not an automatic flip. */
+/* Ckiiya SBC brand tokens (brand guide v0.1). Roles, not raw colors.
+   Light and dark are separately chosen steps, not an automatic flip.
+   Coral is the brand and primary action color; it is never used for errors. */
 :root {
   color-scheme: light;
-  --page: #f6f7f9;
+  --page: #faf7f5;
   --surface: #ffffff;
-  --surface-2: #f2f3f5;
-  --ink: #191919;
-  --ink-2: #666666;
-  --line: #e7e7e7;
-  --axis: #c2c2c2;
-  --ring: rgba(11, 11, 11, 0.1);
-  --accent: #257de0;
-  --accent-ink: #ffffff;
-  --series-1: #257de0;
-  --good: #0aac23;
-  --good-ink: #006c10;
-  --warning: #fbb315;
-  --serious: #f18a59;
-  --critical: #dc3c3d;
+  --surface-2: #f4eef0;
+  --ink: #24103f;
+  --ink-2: #5b4a72;
+  --line: #e6dce3;
+  --grid: #efe8ec;
+  --axis: #cdbfca;
+  --ring: #e6dce3;
+  --primary: #ff5b3a;
+  --primary-ink: #24103f;
+  --link: #c7361a;
+  --focus: #0e8c96;
+  --series-1: #00949e;
+  --ok: #0a7d43;
+  --warn: #9a6200;
+  --critical: #c8243b;
+  --logo-ink: #24103f;
+  --logo-dot: #ff5b3a;
+  --logo-pill: #24103f;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0b0b0b;
-  --surface: #191919;
-  --surface-2: #222222;
-  --ink: #efefef;
-  --ink-2: #9c9c9c;
-  --line: #303030;
-  --axis: #474747;
-  --ring: rgba(255, 255, 255, 0.1);
-  --accent: #338ced;
-  --series-1: #338ced;
-  --good-ink: #53c556;
+  --page: #130822;
+  --surface: #1d0f33;
+  --surface-2: #2a1846;
+  --ink: #f6f0ff;
+  --ink-2: #c9bcdc;
+  --line: #3a2757;
+  --grid: #2c1a47;
+  --axis: #4d3870;
+  --ring: #3a2757;
+  --primary: #ff6b4a;
+  --primary-ink: #24103f;
+  --link: #ff8a70;
+  --focus: #14a3ad;
+  --series-1: #14a3ad;
+  --ok: #3ccf7a;
+  --warn: #ffc23d;
+  --critical: #ff6b81;
+  --logo-ink: #f6f0ff;
+  --logo-dot: #ff6b4a;
+  --logo-pill: #ff6b4a;
 }
 
 @theme inline {
@@ -45,16 +66,24 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-good: var(--good);
-  --color-good-ink: var(--good-ink);
-  --color-warning: var(--warning);
-  --color-serious: var(--serious);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-accent: var(--link);
+  --color-focus: var(--focus);
+  --color-good: var(--ok);
+  --color-good-ink: var(--ok);
+  --color-warning: var(--warn);
+  --color-serious: var(--warn);
   --color-critical: var(--critical);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sora", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 html, body, #root { height: 100%; }
 body { background: var(--page); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; }
 .tabular { font-variant-numeric: tabular-nums; }
+@layer base {
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+}

@@ -13,7 +13,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
   return (
     <div className="rounded-xl bg-surface p-4 ring-1 ring-[var(--ring)]">
       <div className="text-xs font-medium text-ink-2">{label}</div>
-      <div className={cx('tabular mt-1 text-2xl font-semibold tracking-tight', tone === 'bad' && 'text-critical')}>{value}</div>
+      <div className={cx('tabular mt-1 font-display text-2xl font-semibold tracking-tight', tone === 'bad' && 'text-critical')}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-ink-2">{sub}</div>}
     </div>
   )
@@ -52,7 +52,7 @@ export function Dashboard() {
         <h2 className="text-sm font-semibold">Trends</h2>
         <div className="flex rounded-lg bg-surface p-0.5 ring-1 ring-[var(--ring)]" role="tablist" aria-label="Time range">
           {ranges.map((r) => (
-            <button key={r} role="tab" aria-selected={r === range} onClick={() => setRange(r)} className={cx('rounded-md px-2.5 py-1 text-xs font-medium', r === range ? 'bg-accent text-white' : 'text-ink-2 hover:text-ink')}>{r}</button>
+            <button key={r} role="tab" aria-selected={r === range} onClick={() => setRange(r)} className={cx('rounded-md px-2.5 py-1 text-xs font-medium', r === range ? 'bg-primary text-primary-ink' : 'text-ink-2 hover:text-ink')}>{r}</button>
           ))}
         </div>
       </div>

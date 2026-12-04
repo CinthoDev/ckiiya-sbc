@@ -1,9 +1,9 @@
 #!/bin/sh
-# Runs OpenSIPS with the config rendered by sbcd, and restarts it when that
+# Runs OpenSIPS with the config rendered by ckiiya-sbc, and restarts it when that
 # config changes. A config that fails `opensips -C` is never loaded: the
-# running instance keeps going and the error is reported to sbcd/the UI.
+# running instance keeps going and the error is reported to control/the UI.
 set -u
-DIR="${SBC_DATA_DIR:-/var/lib/sbc}/opensips"
+DIR="${SBC_DATA_DIR:-/var/lib/ckiiya-sbc}/opensips"
 CFG="$DIR/opensips.cfg"
 STATUS="$DIR/status.json"
 PID=""
@@ -44,7 +44,7 @@ stop() {
 
 trap 'stop; exit 0' TERM INT
 
-echo "waiting for $CFG from sbcd..."
+echo "waiting for $CFG from ckiiya-sbc..."
 while [ ! -s "$CFG" ]; do sleep 1; done
 mkdir -p /run/opensips
 

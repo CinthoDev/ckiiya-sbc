@@ -20,21 +20,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with: { go-version: "1.26", cache-dependency-path: sbcd/go.sum }
+        with: { go-version: "1.26", cache-dependency-path: control/go.sum }
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
       - name: Web UI
         working-directory: web
         run: npm ci && npm run build
       - name: Go vet and unit tests
-        working-directory: sbcd
+        working-directory: control
         run: go vet ./... && go test ./...
       - name: OpenSIPS config check
         run: |
-          docker build -t opensbc/opensips:ci opensips
+          docker build -t ckiiya/sbc-opensips:ci opensips
           mkdir -p /tmp/sbc
-          cd sbcd && go run ./cmd/sbcd -data /tmp/sbc -listen 127.0.0.1:18080 & sleep 5; kill %1 || true
-          docker run --rm -v /tmp/sbc:/tmp/sbc --entrypoint opensips opensbc/opensips:ci -C -f /tmp/sbc/opensips/opensips.cfg 2>&1 | tee /tmp/check.log
+          cd control && go run ./cmd/ckiiya-sbc -data /tmp/sbc -listen 127.0.0.1:18080 & sleep 5; kill %1 || true
+          docker run --rm -v /tmp/sbc:/tmp/sbc --entrypoint opensips ckiiya/sbc-opensips:ci -C -f /tmp/sbc/opensips/opensips.cfg 2>&1 | tee /tmp/check.log
           grep -q "config file ok" /tmp/check.log
 
   e2e:
@@ -58,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with: { go-version: "1.26", cache-dependency-path: sbcd/go.sum }
+        with: { go-version: "1.26", cache-dependency-path: control/go.sum }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - name: Install mkosi
@@ -69,5 +69,5 @@ jobs:
         run: sudo env "PATH=$PATH" ./image/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: opensbc-image
-          path: image/build/opensbc_*.qcow2
+          name: ckiiya-sbc-image
+          path: image/build/ckiiya-sbc-*-amd64.qcow2

@@ -1,4 +1,4 @@
-# OpenSBC
+# Ckiiya SBC
 
 An open source Session Border Controller built on **OpenSIPS 3.6** and
 **rtpengine**, with a small control service and a modern web UI for
@@ -17,7 +17,7 @@ Compose stack or as a lightweight Debian appliance image.
    │ rtpengine (media relay, SRTP)│◀────────┼────────────────────────────┘
    └──────────────────────────────┘         ▼
                                   ┌───────────────────┐
-                                  │ sbcd  (Go)        │──▶ web UI :8080
+                                  │ ckiiya-sbc  (Go)        │──▶ web UI :8080
                                   │ API, config gen,  │
                                   │ CDRs, SIP traces, │
                                   │ stats (SQLite)    │
@@ -64,7 +64,7 @@ Requirements: a Linux host with Docker, ideally with its own public IP or a
 1:1 NAT. All services use host networking.
 
 ```sh
-git clone <this repo> opensbc && cd opensbc
+git clone <this repo> ckiiya-sbc && cd ckiiya-sbc
 docker compose up -d --build
 ```
 
@@ -83,7 +83,7 @@ restrict to your admin network).
 ## Appliance image
 
 `image/` builds a Debian 12 disk image (UEFI, qcow2 for KVM/Proxmox, raw for
-`dd`) with OpenSIPS, rtpengine and sbcd as systemd services, an nftables
+`dd`) with OpenSIPS, rtpengine and ckiiya-sbc as systemd services, an nftables
 firewall, SSH keys only, and automatic security updates. See
 [docs/install.md](docs/install.md).
 
@@ -95,8 +95,8 @@ sudo ./image/build.sh     # or run the "image" job of the CI workflow
 
 | Path | What |
 |---|---|
-| `sbcd/` | Go control service: API, config generator, collectors, embedded UI |
-| `sbcd/internal/opensips/opensips.cfg.tmpl` | The OpenSIPS SBC script |
+| `control/` | Go control service: API, config generator, collectors, embedded UI |
+| `control/internal/opensips/opensips.cfg.tmpl` | The OpenSIPS SBC script |
 | `web/` | React + Tailwind UI |
 | `opensips/`, `rtpengine/` | Container images and supervisor scripts |
 | `image/` | mkosi appliance image |

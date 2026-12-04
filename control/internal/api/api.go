@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/app"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/config"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/app"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/config"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
 )
 
 type Server struct {

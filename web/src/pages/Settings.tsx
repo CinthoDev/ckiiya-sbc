@@ -25,7 +25,7 @@ function SystemStatus() {
         <div><dt className="text-xs text-ink-2">Media relay</dt><dd className="flex items-center gap-1.5">{s.rtpengine_up ? <CheckCircle2 className="size-4 text-good" /> : <XCircle className="size-4 text-critical" />}{s.rtpengine_up ? 'Running' : 'Down'}</dd></div>
         <div><dt className="text-xs text-ink-2">SIP address</dt><dd className="font-mono text-xs">{s.sip_ip}{s.public_ip && ` (public ${s.public_ip})`}</dd></div>
         <div><dt className="text-xs text-ink-2">Host uptime</dt><dd>{fmtUptime(s.uptime_s)}</dd></div>
-        <div><dt className="text-xs text-ink-2">OpenSBC</dt><dd>{s.version}</dd></div>
+        <div><dt className="text-xs text-ink-2">Ckiiya SBC</dt><dd>{s.version}</dd></div>
         <div className="col-span-3"><dt className="text-xs text-ink-2">Engine</dt><dd>{s.opensips_version || '–'}</dd></div>
       </dl>
       {!ok && s.config.state !== 'unknown' && (
@@ -175,7 +175,7 @@ export function SettingsPage() {
             <Section title="Calls" desc="Timers and what the SBC calls itself.">
               <Field label="Ring timeout (seconds)" hint="Give up on a destination that rings this long, then fail over."><NumberInput value={s.ring_timeout} onChange={(v) => set('ring_timeout', v)} /></Field>
               <Field label="Maximum call length (seconds)" hint="Calls are hung up after this, to clear stuck calls."><NumberInput value={s.max_call_duration} onChange={(v) => set('max_call_duration', v)} /></Field>
-              <Field label="User-Agent / Server header"><Input value={s.user_agent} onChange={(e) => set('user_agent', e.target.value)} /></Field>
+              <Field label="Server / User-Agent header" hint="Left empty, the SBC does not name itself in SIP. Set a name only if a carrier asks for one."><Input value={s.user_agent} placeholder="Hidden" onChange={(e) => set('user_agent', e.target.value)} /></Field>
             </Section>
             <Section title="Protection" desc="Flood control applies to unknown sources; trunks have their own limits.">
               <Field label="Flood window (seconds)"><NumberInput value={s.pike_window} onChange={(v) => set('pike_window', v)} /></Field>

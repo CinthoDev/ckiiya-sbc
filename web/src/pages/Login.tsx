@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Activity } from 'lucide-react'
+import { Lockup } from '../components/Logo'
 import { api, type User } from '../lib/api'
 import { Button, ErrorNote, Field, Input } from '../components/ui'
 import { useTheme } from '../components/Layout'
@@ -29,12 +29,10 @@ export function Login({ setup, onLogin }: { setup: boolean; onLogin: (u: User) =
   return (
     <div className="flex min-h-full items-center justify-center p-6">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl ring-1 ring-[var(--ring)]">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-white"><Activity className="size-5" /></div>
-          <div>
-            <h1 className="text-lg font-semibold leading-tight">OpenSBC</h1>
-            <p className="text-sm text-ink-2">{setup ? 'Create the first administrator' : 'Sign in to continue'}</p>
-          </div>
+        <div className="mb-7">
+          <h1 className="sr-only">Ckiiya SBC</h1>
+          <Lockup size={30} />
+          <p className="mt-3 text-sm text-ink-2">{setup ? 'Create the first administrator' : 'Sign in to continue'}</p>
         </div>
         <ErrorNote>{err}</ErrorNote>
         <div className="space-y-4">

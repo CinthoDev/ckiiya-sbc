@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/config"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/config"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
 )
 
 func testRenderer(t *testing.T) *Renderer {

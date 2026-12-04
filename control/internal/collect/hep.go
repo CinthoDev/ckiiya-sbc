@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
 )
 
 // HEPListener is a tiny HEPv3 collector: OpenSIPS's tracer module mirrors

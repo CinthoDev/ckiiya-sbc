@@ -1,18 +1,18 @@
 [Unit]
-Description=OpenSBC control service (web UI, API, config generator)
+Description=Ckiiya SBC control service (web UI, API, config generator)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 User=sbc
 Group=sbc
-EnvironmentFile=-/etc/default/opensbc
-ExecStart=/usr/local/bin/sbcd -data /var/lib/sbc
+EnvironmentFile=-/etc/default/ckiiya-sbc
+ExecStart=/usr/local/bin/ckiiya-sbc -data /var/lib/ckiiya-sbc
 Restart=always
 RestartSec=2
 StateDirectory=sbc
 StateDirectoryMode=0750
-# Hardening: sbcd only needs its data directory and the network.
+# Hardening: ckiiya-sbc only needs its data directory and the network.
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

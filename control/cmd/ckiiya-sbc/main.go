@@ -1,4 +1,4 @@
-// sbcd is the OpenSBC control service: web UI and API, configuration
+// ckiiya-sbc is the Ckiiya SBC control service: web UI and API, configuration
 // generator for OpenSIPS and rtpengine, and collector for call records,
 // SIP traces, security events and statistics.
 package main
@@ -16,12 +16,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/CinthoDev/open-sbc/sbcd/internal/api"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/app"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/collect"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/opensips"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/store"
-	"github.com/CinthoDev/open-sbc/sbcd/internal/webui"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/api"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/app"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/collect"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/opensips"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/webui"
 )
 
 var version = "dev"
@@ -34,7 +34,7 @@ func env(k, def string) string {
 }
 
 func main() {
-	dataDir := flag.String("data", env("SBC_DATA_DIR", "/var/lib/sbc"), "data directory")
+	dataDir := flag.String("data", env("SBC_DATA_DIR", "/var/lib/ckiiya-sbc"), "data directory")
 	listen := flag.String("listen", env("SBC_LISTEN", ":8080"), "web UI / API listen address")
 	adminUser := flag.String("admin-user", env("SBC_ADMIN_USER", ""), "create this admin on first start (optional)")
 	adminPass := flag.String("admin-password", env("SBC_ADMIN_PASSWORD", ""), "password for -admin-user")
@@ -105,7 +105,7 @@ func main() {
 		defer cancel()
 		hs.Shutdown(sh)
 	}()
-	log.Info("sbcd started", "version", version, "listen", *listen, "data", *dataDir)
+	log.Info("ckiiya-sbc started", "version", version, "listen", *listen, "data", *dataDir)
 	if *tlsCert != "" {
 		err = hs.ListenAndServeTLS(*tlsCert, *tlsKey)
 	} else {

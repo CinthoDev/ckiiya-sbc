@@ -1,4 +1,4 @@
-module github.com/CinthoDev/open-sbc/sbcd
+module github.com/CinthoDev/ckiiya-sbc/control
 
 go 1.26.0
 
