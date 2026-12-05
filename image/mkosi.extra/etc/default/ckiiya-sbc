@@ -1,0 +1,4 @@
+# Settings for ckiiya-sbc (see ckiiya-sbc -help).
+SBC_LISTEN=:8080
+# SBC_WEB_CERT=/var/lib/ckiiya-sbc/tls/web-cert.pem
+# SBC_WEB_KEY=/var/lib/ckiiya-sbc/tls/web-key.pem
