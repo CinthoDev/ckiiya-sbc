@@ -40,6 +40,14 @@ RUN --mount=type=secret,id=ca,target=/etc/ssl/certs/ca-certificates.crt,required
  && mkdir -p /out && cd /out \
  && apt-get download opensips opensips-auth-modules opensips-tls-module opensips-tls-openssl-module opensips-tlsmgm-module \
  && ls -l /out
+# The opensips package depends on Python only for optional helper scripts
+# (the SBC never runs them). Drop that dependency so the appliance does not
+# carry a Python runtime; the scripts stay in the package.
+RUN cd /out && f=$(ls opensips_*.deb) && mkdir x && dpkg-deb -R "$f" x \
+ && echo "python scripts in opensips:" && (grep -rlI '^#!.*python' x || true) \
+ && sed -i -E '/^Depends:/ s/,? *python[^,]*\| *python-is-python3//; /^Depends:/ s/^Depends: *, */Depends: /' x/DEBIAN/control \
+ && grep '^Depends:' x/DEBIAN/control && ! grep -q '^Depends:.*python' x/DEBIAN/control \
+ && dpkg-deb -Zxz -b x "$f" >/dev/null && rm -rf x && ls -l /out
 
 # ---- the control service ----
 FROM node:22-bookworm-slim AS web
