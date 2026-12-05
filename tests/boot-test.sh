@@ -22,10 +22,18 @@ i=0
 while [ $i -lt 120 ]; do
 	if curl -fsS http://127.0.0.1:18080/api/health 2>/dev/null; then
 		echo; echo "web UI answered after $((i * 5)) s"
-		sleep 20
-		grep -E "Started|Failed|ckiiya" /tmp/console.log | tail -40
-		if grep -q "Failed to start" /tmp/console.log; then grep "Failed to start" /tmp/console.log; echo "some units failed"; exit 1; fi
-		exit 0
+		sleep 30
+		U=http://127.0.0.1:18080
+		curl -fsS -c /tmp/jar -H 'Content-Type: application/json' -d '{"username":"admin","password":"boot-test-123"}' $U/api/setup >/dev/null
+		status=$(curl -fsS -b /tmp/jar $U/api/status)
+		echo "$status" | head -c 600; echo
+		rc=0
+		echo "$status" | grep -q '"opensips_up":true' || { echo "OpenSIPS is not up"; rc=1; }
+		echo "$status" | grep -q '"rtpengine_up":true' || { echo "rtpengine is not up"; rc=1; }
+		curl -fsS -b /tmp/jar $U/api/updates | head -c 400; echo
+		if grep -q "Failed to start" /tmp/console.log; then grep "Failed to start" /tmp/console.log; echo "some units failed"; rc=1; fi
+		[ $rc = 0 ] || tail -80 /tmp/console.log
+		exit $rc
 	fi
 	sleep 5; i=$((i + 1))
 done
