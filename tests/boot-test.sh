@@ -3,8 +3,20 @@
 #   tests/boot-test.sh image.qcow2
 set -eu
 IMG=$1
-cp "$IMG" /tmp/boot.qcow2
-qemu-img resize /tmp/boot.qcow2 8G
+qemu-img convert -O raw "$IMG" /tmp/boot.raw
+truncate -s 8G /tmp/boot.raw
+# Test copy only: send the firewall's and the Ckiiya services' output to the
+# serial console, so a failure shows its reason in the CI log.
+LOOP=$(sudo losetup -fP --show /tmp/boot.raw)
+sudo udevadm settle
+ROOTP=$(lsblk -lnpo NAME,FSTYPE,SIZE -b "$LOOP" | awk '$2=="ext4" {print $3, $1}' | sort -n | tail -1 | cut -d' ' -f2)
+sudo mkdir -p /mnt/img && sudo mount "$ROOTP" /mnt/img
+for u in nftables ckiiya-sbc ckiiya-sbc-opensips ckiiya-sbc-rtpengine; do
+	sudo mkdir -p /mnt/img/etc/systemd/system/$u.service.d
+	printf '[Service]\nStandardOutput=journal+console\nStandardError=journal+console\n' | sudo tee /mnt/img/etc/systemd/system/$u.service.d/zz-test.conf >/dev/null
+done
+sudo du -sh /mnt/img 2>/dev/null; sudo du -sh /mnt/img/usr /mnt/img/lib/modules /mnt/img/lib/firmware /mnt/img/boot /mnt/img/var 2>/dev/null || true
+sudo umount /mnt/img && sudo losetup -d "$LOOP"
 OVMF=/usr/share/OVMF/OVMF_CODE_4M.fd
 [ -f "$OVMF" ] || OVMF=/usr/share/OVMF/OVMF_CODE.fd
 cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd /tmp/vars.fd
@@ -13,7 +25,7 @@ if [ -w /dev/kvm ] || sudo chmod 666 /dev/kvm 2>/dev/null; then ACCEL=kvm; fi
 echo "booting with $ACCEL"
 qemu-system-x86_64 -machine q35,accel=$ACCEL -m 2048 -smp 2 -nographic \
 	-drive if=pflash,format=raw,readonly=on,file="$OVMF" -drive if=pflash,format=raw,file=/tmp/vars.fd \
-	-drive file=/tmp/boot.qcow2,if=virtio \
+	-drive file=/tmp/boot.raw,format=raw,if=virtio \
 	-nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:18080-:8080 \
 	> /tmp/console.log 2>&1 &
 QPID=$!
@@ -31,7 +43,7 @@ while [ $i -lt 120 ]; do
 		echo "$status" | grep -q '"opensips_up":true' || { echo "OpenSIPS is not up"; rc=1; }
 		echo "$status" | grep -q '"rtpengine_up":true' || { echo "rtpengine is not up"; rc=1; }
 		curl -fsS -b /tmp/jar $U/api/updates | head -c 400; echo
-		if grep -q "Failed to start" /tmp/console.log; then grep "Failed to start" /tmp/console.log; echo "some units failed"; rc=1; fi
+		if grep -q "Failed to start" /tmp/console.log; then grep "Failed to start" /tmp/console.log; grep -i -B2 -A8 "nft\|nftables" /tmp/console.log | tail -40; echo "some units failed"; rc=1; fi
 		[ $rc = 0 ] || tail -80 /tmp/console.log
 		exit $rc
 	fi

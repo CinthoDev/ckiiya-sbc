@@ -1,4 +1,6 @@
 # Keep the appliance small. These exclusions also apply to later updates.
+# Debian 12 packages still ship kernel modules and firmware under /lib, so
+# both spellings are listed.
 # Documentation, manuals and translations (licence files are kept).
 path-exclude=/usr/share/doc/*
 path-include=/usr/share/doc/*/copyright
@@ -10,44 +12,84 @@ path-exclude=/usr/share/lintian/*
 # Kernel drivers a server or VM never uses: graphics, sound, cameras and
 # TV, wireless and Bluetooth.
 path-exclude=/usr/lib/modules/*/kernel/sound/*
+path-exclude=/lib/modules/*/kernel/sound/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/gpu/*
+path-exclude=/lib/modules/*/kernel/drivers/gpu/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/media/*
+path-exclude=/lib/modules/*/kernel/drivers/media/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/staging/*
+path-exclude=/lib/modules/*/kernel/drivers/staging/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/net/wireless/*
+path-exclude=/lib/modules/*/kernel/drivers/net/wireless/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/bluetooth/*
+path-exclude=/lib/modules/*/kernel/drivers/bluetooth/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/iio/*
+path-exclude=/lib/modules/*/kernel/drivers/iio/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/input/joystick/*
+path-exclude=/lib/modules/*/kernel/drivers/input/joystick/*
 path-exclude=/usr/lib/modules/*/kernel/drivers/input/touchscreen/*
+path-exclude=/lib/modules/*/kernel/drivers/input/touchscreen/*
 path-exclude=/usr/lib/modules/*/kernel/net/wireless/*
+path-exclude=/lib/modules/*/kernel/net/wireless/*
 path-exclude=/usr/lib/modules/*/kernel/net/mac80211/*
+path-exclude=/lib/modules/*/kernel/net/mac80211/*
 path-exclude=/usr/lib/modules/*/kernel/net/bluetooth/*
+path-exclude=/lib/modules/*/kernel/net/bluetooth/*
 # Firmware for graphics, wireless, Bluetooth and audio chips (network card
 # firmware is kept).
 path-exclude=/usr/lib/firmware/amdgpu/*
+path-exclude=/lib/firmware/amdgpu/*
 path-exclude=/usr/lib/firmware/radeon/*
+path-exclude=/lib/firmware/radeon/*
 path-exclude=/usr/lib/firmware/nvidia/*
+path-exclude=/lib/firmware/nvidia/*
 path-exclude=/usr/lib/firmware/i915/*
+path-exclude=/lib/firmware/i915/*
 path-exclude=/usr/lib/firmware/xe/*
+path-exclude=/lib/firmware/xe/*
 path-exclude=/usr/lib/firmware/iwlwifi-*
+path-exclude=/lib/firmware/iwlwifi-*
 path-exclude=/usr/lib/firmware/ath9k_htc/*
+path-exclude=/lib/firmware/ath9k_htc/*
 path-exclude=/usr/lib/firmware/ath10k/*
+path-exclude=/lib/firmware/ath10k/*
 path-exclude=/usr/lib/firmware/ath11k/*
+path-exclude=/lib/firmware/ath11k/*
 path-exclude=/usr/lib/firmware/ath12k/*
+path-exclude=/lib/firmware/ath12k/*
 path-exclude=/usr/lib/firmware/brcm/*
+path-exclude=/lib/firmware/brcm/*
 path-exclude=/usr/lib/firmware/mediatek/*
+path-exclude=/lib/firmware/mediatek/*
 path-exclude=/usr/lib/firmware/rtw88/*
+path-exclude=/lib/firmware/rtw88/*
 path-exclude=/usr/lib/firmware/rtw89/*
+path-exclude=/lib/firmware/rtw89/*
 path-exclude=/usr/lib/firmware/rtlwifi/*
+path-exclude=/lib/firmware/rtlwifi/*
 path-exclude=/usr/lib/firmware/qca/*
+path-exclude=/lib/firmware/qca/*
 path-exclude=/usr/lib/firmware/qcom/*
+path-exclude=/lib/firmware/qcom/*
 path-exclude=/usr/lib/firmware/ti-connectivity/*
+path-exclude=/lib/firmware/ti-connectivity/*
 path-exclude=/usr/lib/firmware/mrvl/*
+path-exclude=/lib/firmware/mrvl/*
 path-exclude=/usr/lib/firmware/libertas/*
+path-exclude=/lib/firmware/libertas/*
 path-exclude=/usr/lib/firmware/cypress/*
+path-exclude=/lib/firmware/cypress/*
 path-exclude=/usr/lib/firmware/intel/sof*
+path-exclude=/lib/firmware/intel/sof*
 path-exclude=/usr/lib/firmware/intel/ipu/*
+path-exclude=/lib/firmware/intel/ipu/*
 path-exclude=/usr/lib/firmware/intel/vsc/*
+path-exclude=/lib/firmware/intel/vsc/*
 path-exclude=/usr/lib/firmware/cirrus/*
+path-exclude=/lib/firmware/cirrus/*
 path-exclude=/usr/lib/firmware/amdtee/*
+path-exclude=/lib/firmware/amdtee/*
 path-exclude=/usr/lib/firmware/imx/*
+path-exclude=/lib/firmware/imx/*
 path-exclude=/usr/lib/firmware/nxp/*
+path-exclude=/lib/firmware/nxp/*
