@@ -83,7 +83,7 @@ restrict to your admin network).
 ## Appliance image
 
 `image/` builds two Debian 12 images: one for virtual machines (about
-about 200 MB to download) and one for physical servers that boots from USB and
+200 MB to download) and one for physical servers that boots from USB and
 installs to a disk. They run OpenSIPS, rtpengine (with a voice-only FFmpeg for
 transcoding) and ckiiya-sbc as systemd services, with an nftables firewall,
 SSH keys only, nightly Debian security updates, and signed offline updates
