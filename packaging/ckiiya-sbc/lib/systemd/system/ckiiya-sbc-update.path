@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for Ckiiya SBC updates queued in the web UI
+
+[Path]
+PathExists=/var/lib/ckiiya-sbc/updates/request
+Unit=ckiiya-sbc-update.service
+
+[Install]
+WantedBy=multi-user.target

@@ -26,6 +26,7 @@ type App struct {
 	Sampler  *collect.Sampler
 	Log      *slog.Logger
 	Version  string
+	Updates  *Updates
 
 	mu        sync.Mutex
 	lastApply ApplyResult
@@ -60,6 +61,7 @@ func (a *App) LastApply() ApplyResult {
 func (a *App) Apply() ApplyResult {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.syncUpdateFlags()
 	res := ApplyResult{TS: time.Now().Unix()}
 	fail := func(err error) ApplyResult {
 		res.Error = err.Error()
@@ -151,6 +153,7 @@ func (a *App) OnSecurityEvent(ev store.SecurityEvent) {
 
 // Housekeeping expires bans and prunes old data.
 func (a *App) Housekeeping(ctx context.Context) {
+	go a.updateLoop(ctx)
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
 	prune := time.Now()

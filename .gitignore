@@ -5,3 +5,5 @@ bin/
 *.db-wal
 control/internal/webui/dist/*
 !control/internal/webui/dist/.keep
+
+dist/
