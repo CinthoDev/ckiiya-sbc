@@ -73,9 +73,7 @@ RUN find /tmp/keys -name '*.pub' -exec cp {} /stage/ckiiya-sbc/usr/share/ckiiya-
  && osv=$(dpkg-deb -f "$(ls /tmp/debs/opensips_*.deb)" Version) \
  && ./mkdeb.sh /stage/ckiiya-sbc ckiiya-sbc "$(cat /VERSION)" /out \
       "ckiiya-rtpengine (= $rtp), opensips (= $osv), opensips-auth-modules (= $osv), opensips-tls-module (= $osv), opensips-tls-openssl-module (= $osv), opensips-tlsmgm-module (= $osv), adduser, apt, ca-certificates" \
-      "Ckiiya SBC session border controller
- Web UI, API and configuration generator for an SBC built from OpenSIPS and
- rtpengine, with dashboards, call records, SIP traces and signed updates."
+      "Ckiiya SBC session border controller\n Web UI, API and configuration generator for an SBC built from OpenSIPS and\n rtpengine, with dashboards, call records, SIP traces and signed updates."
 
 # ---- all packages, for the appliance image and update bundles ----
 FROM scratch AS debs

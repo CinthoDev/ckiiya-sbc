@@ -16,6 +16,6 @@ size=$(du -sk --exclude=DEBIAN "$root" | cut -f1)
 	echo "Section: net"
 	echo "Priority: optional"
 	echo "Homepage: https://github.com/CinthoDev/ckiiya-sbc"
-	echo "Description: $desc"
+	printf "Description: %b\n" "$desc"
 } > "$root/DEBIAN/control"
 dpkg-deb --root-owner-group -Zxz -b "$root" "$outdir/${name}_${version}_amd64.deb"
