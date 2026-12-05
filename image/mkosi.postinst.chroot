@@ -2,6 +2,18 @@
 # Runs inside the image after packages are installed.
 set -e
 
+# The bootstrap picks usrmerge (which needs Perl) to satisfy init-system-helpers
+# before usr-is-merged is installed. /usr is already merged, so drop it and
+# the Perl it brought; perl-base (essential) stays.
+if dpkg-query -W -f='${Status}' usr-is-merged 2>/dev/null | grep -q installed; then
+	pkgs=""
+	for p in usrmerge libfile-find-rule-perl libnumber-compare-perl libtext-glob-perl perl perl-modules-5.36 libperl5.36; do
+		if dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed'; then pkgs="$pkgs $p"; fi
+	done
+	# shellcheck disable=SC2086
+	if [ -n "$pkgs" ]; then dpkg --purge $pkgs; fi
+fi
+
 # Apply the size exclusions in /etc/dpkg/dpkg.cfg.d/50-ckiiya-slim to what
 # is already installed (dpkg only honours them for later installs).
 for d in /usr/share/doc/*; do
