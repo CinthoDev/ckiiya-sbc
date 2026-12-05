@@ -21,8 +21,8 @@ or build them yourself (see "Building the images" below). There are two:
 
 | File | For | Download | Installed |
 |---|---|---|---|
-| `ckiiya-sbc-<ver>-amd64-vm.qcow2` | KVM, Proxmox, VMware, cloud | about 150-200 MB | about 400-450 MB |
-| `ckiiya-sbc-<ver>-amd64-metal.img.zst` | physical servers | about 250-300 MB | about 500-550 MB |
+| `ckiiya-sbc-<ver>-amd64-vm.qcow2` | KVM, Proxmox, VMware, cloud | about 200 MB | about 380 MB |
+| `ckiiya-sbc-<ver>-amd64-metal.img.zst` | physical servers | about 250 MB | about 560 MB |
 
 The VM image uses Debian's small cloud kernel. The metal image uses the
 standard kernel plus firmware for common server network cards (Intel,
