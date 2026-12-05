@@ -3,7 +3,7 @@
 ## Option A: Docker Compose (any Linux host)
 
 ```sh
-git clone <repo> ckiiya-sbc && cd ckiiya-sbc
+git clone https://github.com/CinthoDev/ckiiya-sbc && cd ckiiya-sbc
 cp .env.example .env              # optional: change the UI port, pre-create the admin
 docker compose up -d --build
 ```

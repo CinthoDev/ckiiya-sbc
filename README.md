@@ -64,7 +64,7 @@ Requirements: a Linux host with Docker, ideally with its own public IP or a
 1:1 NAT. All services use host networking.
 
 ```sh
-git clone <this repo> ckiiya-sbc && cd ckiiya-sbc
+git clone https://github.com/CinthoDev/ckiiya-sbc && cd ckiiya-sbc
 docker compose up -d --build
 ```
 
