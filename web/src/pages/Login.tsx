@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Lockup } from '../components/Logo'
+import { Lockup, Mark } from '../components/Logo'
 import { api, type User } from '../lib/api'
 import { Button, ErrorNote, Field, Input } from '../components/ui'
 import { useTheme } from '../components/Layout'
@@ -31,6 +31,7 @@ export function Login({ setup, onLogin }: { setup: boolean; onLogin: (u: User) =
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl ring-1 ring-[var(--ring)]">
         <div className="mb-7">
           <h1 className="sr-only">Ckiiya SBC</h1>
+          <Mark className="mb-4 size-12" />
           <Lockup size={30} />
           <p className="mt-3 text-sm text-ink-2">{setup ? 'Create the first administrator' : 'Sign in to continue'}</p>
         </div>

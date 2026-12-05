@@ -1,13 +1,13 @@
 // Ckiiya SBC logo, from the brand guide (v0.1). Ink and dot colors follow the theme.
 
-/** The "c" mark with its two dots. */
+/** The listening "c" symbol: a coral ring (the protected zone) around the inner dot. */
 export function Mark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       <path d="M65.3 27A30 30 0 1 0 65.3 73" fill="none" stroke="var(--logo-ink)" strokeWidth="14" strokeLinecap="round" />
-      <path d="M62 34V66" stroke="var(--logo-ink)" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="47" cy="50" r="8.5" fill="var(--logo-dot)" />
-      <circle cx="77" cy="50" r="8.5" fill="var(--logo-dot)" />
+      <circle cx="46" cy="50" r="13" fill="none" stroke="#ff5b3a" strokeWidth="3.5" />
+      <circle cx="46" cy="50" r="6.5" fill="#ff5b3a" />
+      <circle cx="79" cy="50" r="8.5" fill="#ff5b3a" />
     </svg>
   )
 }
