@@ -18,8 +18,8 @@ if [ "$WITH_AMR" = yes ]; then
 	amr_flags="--enable-version3 --enable-libopencore-amrnb --enable-libopencore-amrwb"
 fi
 
-decoders="pcm_alaw,pcm_mulaw,pcm_s16le,pcm_s16be,g722,g723_1,g729,adpcm_g726,adpcm_g726le,gsm,gsm_ms,libgsm,libgsm_ms,opus,libopus,libspeex,ilbc,mp3,mp3float,vorbis${amr_codecs:+,$amr_codecs}"
-encoders="pcm_alaw,pcm_mulaw,pcm_s16le,pcm_s16be,g722,g723_1,adpcm_g726,adpcm_g726le,libgsm,libgsm_ms,libopus,libspeex${amr_codecs:+,libopencore_amrnb}"
+decoders="pcm_alaw,pcm_mulaw,pcm_s16le,pcm_s16be,adpcm_g722,g723_1,g729,adpcm_g726,adpcm_g726le,gsm,gsm_ms,libgsm,libgsm_ms,opus,libopus,libspeex,ilbc,mp3,mp3float,vorbis${amr_codecs:+,$amr_codecs}"
+encoders="pcm_alaw,pcm_mulaw,pcm_s16le,pcm_s16be,adpcm_g722,g723_1,adpcm_g726,adpcm_g726le,libgsm,libgsm_ms,libopus,libspeex${amr_codecs:+,libopencore_amrnb}"
 
 cd "$SRC"
 # shellcheck disable=SC2086
@@ -41,7 +41,7 @@ rm -rf /stage/ckiiya-ffmpeg$PREFIX/share
 strip --strip-unneeded /stage/ckiiya-ffmpeg$PREFIX/lib/*.so.*
 # Development files stay in the build container (rtpengine links against
 # them) but do not go into the package.
-cp -a /stage/ckiiya-ffmpeg$PREFIX/. $PREFIX/
+mkdir -p $PREFIX && cp -a /stage/ckiiya-ffmpeg$PREFIX/. $PREFIX/
 rm -rf /stage/ckiiya-ffmpeg$PREFIX/include /stage/ckiiya-ffmpeg$PREFIX/lib/pkgconfig
 
 cd /src/packaging
