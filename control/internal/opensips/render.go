@@ -259,11 +259,16 @@ func (r *Renderer) BuildTables(s config.Settings, eps []store.Endpoint, routes [
 		}
 	}
 
-	allIDs := make([]string, 0, len(enabled))
-	for id := range enabled {
-		allIDs = append(allIDs, strconv.FormatInt(id, 10))
+	// A route with no sources takes calls from every PBX. Carriers must be
+	// picked explicitly, so a catch-all outbound route can't silently turn
+	// into carrier-to-carrier transit.
+	pbxIDs := make([]string, 0, len(enabled))
+	for id, e := range enabled {
+		if e.Kind != "carrier" {
+			pbxIDs = append(pbxIDs, strconv.FormatInt(id, 10))
+		}
 	}
-	sort.Strings(allIDs)
+	sort.Strings(pbxIDs)
 
 	ruleID := 1
 	for _, rt := range routes {
@@ -271,12 +276,22 @@ func (r *Renderer) BuildTables(s config.Settings, eps []store.Endpoint, routes [
 			continue
 		}
 		var groups []string
+		fromCarrier := false
 		if len(rt.Sources) == 0 {
-			groups = allIDs
+			groups = pbxIDs
 		} else {
 			for _, id := range rt.Sources {
-				if _, ok := enabled[id]; ok {
+				if e, ok := enabled[id]; ok {
 					groups = append(groups, strconv.FormatInt(id, 10))
+					fromCarrier = fromCarrier || e.Kind == "carrier"
+				}
+			}
+		}
+		if fromCarrier {
+			for _, d := range rt.Destinations {
+				if e, ok := enabled[d.Endpoint]; ok && e.Kind == "carrier" {
+					warn = append(warn, fmt.Sprintf("route %q sends calls from a carrier to carrier %s (transit); make sure that is intended", rt.Name, e.Name))
+					break
 				}
 			}
 		}

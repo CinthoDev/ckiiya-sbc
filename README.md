@@ -68,12 +68,20 @@ git clone https://github.com/CinthoDev/ckiiya-sbc && cd ckiiya-sbc
 docker compose up -d --build
 ```
 
-Open `http://<host>:8080`, create the admin account, then:
+Open `http://<host>:8080` and create the admin account. The setup screen asks
+for a one-time setup token, which only someone with access to the host can read:
+
+```sh
+docker compose logs ckiiya-sbc | grep "setup token"
+```
+
+Then:
 
 1. **Settings → Network**: set the *Public IP* if the box is behind NAT.
 2. **Trunks & PBXs**: add your carrier trunk and your Asterisk PBX.
 3. **Routing**: add a route *from Asterisk, any number → carrier*, and a route
-   *from carrier, your DID prefix → Asterisk*.
+   *from carrier, your DID prefix → Asterisk*. A route with no source picked
+   takes calls from your PBXs only; carriers must be picked by name.
 4. Point Asterisk's trunk at `<sbc-ip>:5080` (see [docs/asterisk.md](docs/asterisk.md)).
 
 Open these on your firewall: UDP/TCP 5060 (carriers), 5080 (PBX side, LAN
@@ -122,4 +130,7 @@ SBC_IP=<host ip> ADMIN_PASSWORD=<pw> tests/e2e.sh      # SIPp: calls both ways, 
 
 ## License
 
-GPL-2.0, matching OpenSIPS and rtpengine.
+Ckiiya SBC is GPL-2.0, matching OpenSIPS. The images also ship rtpengine
+(GPL-3.0) and other third-party software as separate programs; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for their licences, source
+links and the written source offer.

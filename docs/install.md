@@ -45,7 +45,10 @@ The root account has no password and SSH accepts keys only. Add your key by
 mounting the image before first boot, or from the VM console:
 `mkdir -p /root/.ssh && nano /root/.ssh/authorized_keys`.
 
-Then open `http://<address>:8080` and create the admin account.
+Then open `http://<address>:8080` and create the admin account. The setup
+screen asks for a one-time setup token, printed in the service log
+(`journalctl -u ckiiya-sbc | grep "setup token"`) and saved in
+`/var/lib/ckiiya-sbc/setup-token` until the admin exists.
 
 Services: `ckiiya-sbc`, `ckiiya-sbc-opensips`, `ckiiya-sbc-rtpengine`
 (`journalctl -u ckiiya-sbc -f`). The firewall is `/etc/nftables.conf`; adjust the

@@ -2,6 +2,7 @@
 package api
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -26,6 +27,15 @@ type Server struct {
 	Log    *slog.Logger
 	Secure bool // set Secure on cookies (when served over HTTPS)
 
+	// SetupToken must accompany POST /api/setup. main generates it at start
+	// while no user exists and prints it to the log and a file in the data
+	// directory, so only someone with access to the box can claim it.
+	// Empty means setup through the API is disabled.
+	SetupToken string
+	// OnSetupDone runs once the first admin exists (e.g. to delete the file).
+	OnSetupDone func()
+
+	setupMu   sync.Mutex
 	loginMu   sync.Mutex
 	loginFail map[string][]time.Time
 }
@@ -226,12 +236,19 @@ func (s *Server) rateLimited(ip string) bool {
 			l = append(l, t)
 		}
 	}
-	s.loginFail[ip] = l
+	if len(l) == 0 {
+		delete(s.loginFail, ip) // keep the map from growing with every IP seen
+	} else {
+		s.loginFail[ip] = l
+	}
 	return len(l) >= 10
 }
 
 func (s *Server) noteFail(ip string) {
 	s.loginMu.Lock()
+	if s.loginFail == nil {
+		s.loginFail = map[string][]time.Time{}
+	}
 	s.loginFail[ip] = append(s.loginFail[ip], time.Now())
 	s.loginMu.Unlock()
 }
@@ -282,8 +299,22 @@ func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) {
 
 // setup creates the first admin account. It only works while no user exists.
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Username, Password string }
+	var in struct{ Username, Password, Token string }
 	if !decode(w, r, &in) {
+		return
+	}
+	ip := clientIP(r)
+	if s.rateLimited(ip) {
+		writeErr(w, 429, "too many failed attempts, try again in 15 minutes")
+		return
+	}
+	// One setup at a time, so two requests can't both see zero users.
+	s.setupMu.Lock()
+	defer s.setupMu.Unlock()
+	if s.SetupToken == "" || subtle.ConstantTimeCompare([]byte(in.Token), []byte(s.SetupToken)) != 1 {
+		s.noteFail(ip)
+		s.Log.Warn("setup attempt with wrong token", "ip", ip)
+		writeErr(w, 403, "invalid setup token")
 		return
 	}
 	n, err := s.App.Store.CountUsers()
@@ -303,6 +334,10 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return
+	}
+	s.SetupToken = ""
+	if s.OnSetupDone != nil {
+		s.OnSetupDone()
 	}
 	s.startSession(w, u)
 }

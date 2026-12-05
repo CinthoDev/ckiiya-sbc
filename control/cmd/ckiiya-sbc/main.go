@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -69,6 +71,27 @@ func main() {
 		}
 	}
 
+	// While no user exists, the web setup screen needs a one-time token that
+	// only someone with access to this machine can read.
+	setupToken, tokenFile := "", filepath.Join(*dataDir, "setup-token")
+	if n, err := st.CountUsers(); err == nil && n == 0 {
+		setupToken = env("SBC_SETUP_TOKEN", "")
+		if setupToken == "" {
+			b := make([]byte, 16)
+			if _, err := rand.Read(b); err != nil {
+				log.Error("setup token", "err", err)
+				os.Exit(1)
+			}
+			setupToken = hex.EncodeToString(b)
+		}
+		if err := os.WriteFile(tokenFile, []byte(setupToken+"\n"), 0o600); err != nil {
+			log.Warn("write setup token file", "err", err)
+		}
+		log.Info("no admin yet: open the web UI and enter this setup token", "token", setupToken, "file", tokenFile)
+	} else {
+		os.Remove(tokenFile)
+	}
+
 	pl := opensips.DefaultPlumbing()
 	mi := opensips.NewMI(fmt.Sprintf("127.0.0.1:%d", pl.MIPort))
 	sampler := &collect.Sampler{MI: mi, RTPEngineURL: fmt.Sprintf("http://127.0.0.1:%d/metrics", pl.RTPEngineHTTP), Store: st, DataDir: *dataDir, Log: log}
@@ -97,7 +120,8 @@ func main() {
 	go sampler.Run(ctx)
 	go a.Housekeeping(ctx)
 
-	srv := &api.Server{App: a, UI: webui.FS(), Log: log, Secure: *tlsCert != ""}
+	srv := &api.Server{App: a, UI: webui.FS(), Log: log, Secure: *tlsCert != "",
+		SetupToken: setupToken, OnSetupDone: func() { os.Remove(tokenFile) }}
 	hs := &http.Server{Addr: *listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 	go func() {
 		<-ctx.Done()
