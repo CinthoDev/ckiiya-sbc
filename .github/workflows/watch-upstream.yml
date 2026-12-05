@@ -1,0 +1,65 @@
+name: Watch upstream
+
+# Weekly: looks for new FFmpeg, rtpengine and OpenSIPS releases in the series
+# Ckiiya SBC uses. Monthly (first week): also looks for Debian security fixes
+# to the packages on the appliance. When something changed it bumps the
+# patch version, opens (or refreshes) a pull request, and runs the full CI
+# with image builds on it. Merging the pull request publishes the release.
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      security:
+        description: Also check Debian security fixes
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: New upstream releases
+        id: up
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: |
+          tools/watch_upstream.py | tee /tmp/changes.txt
+      - name: Debian security fixes
+        if: github.event_name == 'schedule' || inputs.security
+        run: |
+          day=$(date -u +%d)
+          if [ "${{ github.event_name }}" = schedule ] && [ "$day" -gt 7 ]; then echo "not the first week; skipping"; exit 0; fi
+          cp packaging/security.lock /tmp/old.lock
+          docker run --rm -e LOCK_ONLY=1 -v "$PWD:/src" -w /src debian:bookworm packaging/security-debs.sh
+          sudo chown "$(id -u)" packaging/security.lock
+          n=$(comm -13 /tmp/old.lock packaging/security.lock | wc -l)
+          [ "$n" -gt 0 ] && echo "Debian security fixes: $n packages" >> /tmp/changes.txt || true
+      - name: Open or refresh the pull request
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if git diff --quiet; then echo "nothing new"; exit 0; fi
+          old=$(cat VERSION)
+          new=$(echo "$old" | awk -F. '{printf "%d.%d.%d", $1, $2, $3+1}')
+          echo "$new" > VERSION
+          git config user.name "ckiiya-sbc-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B auto/upstream
+          git commit -am "Upstream updates for $new" -m "$(cat /tmp/changes.txt)"
+          git push -f origin auto/upstream
+          body=$(printf 'Automated upstream check found:\n\n%s\n\nMerging this publishes **Ckiiya SBC %s** (packages, appliance images and a signed update file). CI with image builds and boot test runs on this branch; check it before merging.\n' "$(sed 's/^/- /' /tmp/changes.txt)" "$new")
+          pr=$(gh pr list --head auto/upstream --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "Upstream updates for $new" --body "$body"
+          else
+            gh pr create --base main --head auto/upstream --title "Upstream updates for $new" --body "$body"
+          fi
+          # Pushes made with the workflow token do not start CI on their own.
+          gh workflow run ci.yml --ref auto/upstream -f build_image=true

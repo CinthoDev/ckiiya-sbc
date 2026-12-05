@@ -1,6 +1,3 @@
 build/
-mkosi.extra/usr/local/bin/
-mkosi.extra/usr/local/lib/ckiiya-sbc/
-mkosi.extra/etc/apt/sources.list.d/
-mkosi.extra/etc/apt/keyrings/
-mkosi.sandbox/etc/apt/keyrings/
+mkosi.packages/
+mkosi.extra/var/

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Exits 1 when the root filesystem is on a USB disk.
+src=$(findmnt -no SOURCE /) || exit 0
+disk=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)
+[ -n "$disk" ] || exit 0
+udevadm info --query=property --name="/dev/$disk" 2>/dev/null | grep -q '^ID_BUS=usb$' && exit 1
+exit 0
