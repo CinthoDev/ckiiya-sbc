@@ -113,7 +113,7 @@ jobs:
         with: { name: debs, path: dist/debs }
       - name: Install mkosi
         run: |
-          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils qemu-system-x86 ovmf zstd systemd-boot-efi
+          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils qemu-system-x86 ovmf zstd systemd-boot-efi reprepro
           pipx install git+https://github.com/systemd/mkosi.git@v25.3
       - name: Build image
         run: sudo env "PATH=$PATH" ./image/build.sh ${{ matrix.variant }}

@@ -4,7 +4,7 @@
 #   sudo ./image/build.sh vm      # KVM, Proxmox, VMware, cloud  -> .qcow2
 #   sudo ./image/build.sh metal   # physical servers, USB stick  -> .img.zst
 #
-# Needs mkosi 25, qemu-img and zstd. The Ckiiya packages are taken from
+# Needs mkosi 25, reprepro, qemu-img and zstd. The Ckiiya packages are taken from
 # dist/debs/ (build them with `make debs`, which needs Docker).
 set -euo pipefail
 VARIANT=${1:-vm}

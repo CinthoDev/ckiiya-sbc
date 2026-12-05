@@ -68,7 +68,7 @@ COPY VERSION /VERSION
 COPY --from=control /out/ckiiya-sbc /stage/ckiiya-sbc/usr/bin/ckiiya-sbc
 COPY --from=rtpengine /out/ /tmp/debs/
 COPY --from=opensips /out/ /tmp/debs/
-RUN find /tmp/keys -name '*.pub' -exec cp {} /stage/ckiiya-sbc/usr/share/ckiiya-sbc/update-keys/ \; ; \
+RUN mkdir -p /stage/ckiiya-sbc/usr/share/ckiiya-sbc/update-keys && find /tmp/keys -name '*.pub' -exec cp {} /stage/ckiiya-sbc/usr/share/ckiiya-sbc/update-keys/ \; ; \
     rtp=$(dpkg-deb -f /tmp/debs/ckiiya-rtpengine_*.deb Version) \
  && osv=$(dpkg-deb -f "$(ls /tmp/debs/opensips_*.deb)" Version) \
  && ./mkdeb.sh /stage/ckiiya-sbc ckiiya-sbc "$(cat /VERSION)" /out \
