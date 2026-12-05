@@ -18,7 +18,7 @@ done
 sudo du -sh /mnt/img 2>/dev/null; sudo du -sh /mnt/img/usr /mnt/img/lib/modules /mnt/img/lib/firmware /mnt/img/boot /mnt/img/var 2>/dev/null || true
 sudo du -xh --max-depth=4 /mnt/img/usr 2>/dev/null | sort -h | tail -30
 echo '== largest packages'; sudo chroot /mnt/img dpkg-query -W -f='${Installed-Size}\t${Package}\n' | sort -n | tail -25
-echo '== why python3 / perl'; sudo chroot /mnt/img apt-cache rdepends --installed --no-recommends --no-suggests python3 perl 2>/dev/null | head -30 || true
+echo '== who needs python3 / perl'; sudo chroot /mnt/img dpkg-query -W -f='${Package}: ${Pre-Depends} ${Depends}\n' | grep -E '(python3|perl|libperl)' | grep -v '^\(perl\|python3\|libperl\|libpython\)' | cut -c1-220 || true
 sudo umount /mnt/img && sudo losetup -d "$LOOP"
 OVMF=/usr/share/OVMF/OVMF_CODE_4M.fd
 [ -f "$OVMF" ] || OVMF=/usr/share/OVMF/OVMF_CODE.fd
