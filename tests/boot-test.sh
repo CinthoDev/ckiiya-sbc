@@ -16,6 +16,7 @@ for u in nftables ckiiya-sbc ckiiya-sbc-opensips ckiiya-sbc-rtpengine; do
 	printf '[Service]\nStandardOutput=journal+console\nStandardError=journal+console\n' | sudo tee /mnt/img/etc/systemd/system/$u.service.d/zz-test.conf >/dev/null
 done
 sudo du -sh /mnt/img 2>/dev/null; sudo du -sh /mnt/img/usr /mnt/img/lib/modules /mnt/img/lib/firmware /mnt/img/boot /mnt/img/var 2>/dev/null || true
+sudo du -xh --max-depth=4 /mnt/img/usr 2>/dev/null | sort -h | tail -30
 sudo umount /mnt/img && sudo losetup -d "$LOOP"
 OVMF=/usr/share/OVMF/OVMF_CODE_4M.fd
 [ -f "$OVMF" ] || OVMF=/usr/share/OVMF/OVMF_CODE.fd
