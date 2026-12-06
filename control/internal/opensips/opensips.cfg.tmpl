@@ -186,21 +186,22 @@ route {
 		exit;
 	}
 
-	# 2. Known scanners are dropped silently and reported.
-	if ($ua =~ "{{.ScannerRegex}}") {
-		update_stat("sbc_rejected_scanner", 1);
-		$var(reason) = "scanner";
-		route(security_event);
-		exit;
-	}
-
-	# 3. Who is talking? Every trunk and PBX is in the address table.
+	# 2. Who is talking? Every trunk and PBX is in the address table.
 	$avp(ctx) = NULL;
 	if (check_source_address(0, $avp(ctx))) {
 		$var(trusted) = 1;
 		$avp(src_ep) = $(avp(ctx){param.value,ep}{s.int});
 	} else {
 		$var(trusted) = 0;
+		# 3. Known scanners are dropped silently and reported. Only sources we
+		# do not know are checked: over UDP a forged packet can carry a trunk's
+		# address, and reporting it would get that trunk auto-banned.
+		if ($ua =~ "{{.ScannerRegex}}") {
+			update_stat("sbc_rejected_scanner", 1);
+			$var(reason) = "scanner";
+			route(security_event);
+			exit;
+		}
 		# Flood protection only applies to sources we do not know.
 		if (!pike_check_req()) {
 			update_stat("sbc_rejected_flood", 1);

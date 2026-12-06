@@ -65,7 +65,8 @@ func TestBuildTables(t *testing.T) {
 	if rules[0] != "1:2:::0::ep1:N::route=1:out" {
 		t.Errorf("rule 1 = %q", rules[0])
 	}
-	if rules[1] != "2:1,2:256::0::ep2=3:W::route=2:in" {
+	// No sources means PBXs only: carriers must be picked explicitly.
+	if rules[1] != "2:2:256::0::ep2=3:W::route=2:in" {
 		t.Errorf("rule 2 = %q", rules[1])
 	}
 	if len(warn) != 1 || !strings.Contains(warn[0], "dead") {
@@ -74,6 +75,19 @@ func TestBuildTables(t *testing.T) {
 	reg := tb["registrant"]
 	if len(reg) != 1 || !strings.Contains(reg[0], `sip\:acct\:1@41.0.0.2\:5060`) {
 		t.Errorf("registrant = %v", reg)
+	}
+}
+
+func TestCarrierTransitWarning(t *testing.T) {
+	r := testRenderer(t)
+	eps := []store.Endpoint{
+		{ID: 1, Name: "A", Kind: "carrier", Host: "198.51.100.1", Enabled: true},
+		{ID: 2, Name: "B", Kind: "carrier", Host: "198.51.100.2", Enabled: true},
+	}
+	routes := []store.Route{{ID: 1, Name: "hairpin", Sources: []int64{1}, Destinations: []store.Destination{{Endpoint: 2}}, Enabled: true}}
+	_, warn := r.BuildTables(config.Defaults(), eps, routes, nil)
+	if len(warn) != 1 || !strings.Contains(warn[0], "transit") {
+		t.Errorf("warnings = %v", warn)
 	}
 }
 
@@ -99,6 +113,11 @@ func TestRenderConfigAndTables(t *testing.T) {
 		if !strings.Contains(string(cfg), want) {
 			t.Errorf("config missing %q", want)
 		}
+	}
+	// Scanner reports must only come from unknown sources, or forged packets
+	// could get a trunk auto-banned.
+	if trusted, scan := strings.Index(string(cfg), "check_source_address(0,"), strings.Index(string(cfg), `update_stat("sbc_rejected_scanner"`); trusted < 0 || scan < trusted {
+		t.Error("scanner check must come after the trusted-source check")
 	}
 	if strings.Contains(string(cfg), "{{") {
 		t.Error("unrendered template action left in config")

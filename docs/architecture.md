@@ -23,9 +23,11 @@ localhost only.
 
 ## Call handling (opensips.cfg.tmpl)
 
-1. Drop blocklisted sources (address group 9999) and known scanners.
+1. Drop blocklisted sources (address group 9999).
 2. Identify the source endpoint from the address table (group 1). Unknown
-   sources go through pike flood detection and are never answered.
+   sources are checked against the scanner User-Agent list and pike flood
+   detection, and are never answered. Known trunks and PBXs are never
+   reported as scanners, so forged packets can't get them auto-banned.
 3. In-dialog requests are matched by topology hiding and relayed.
 4. New INVITEs: per-endpoint CPS (ratelimit) and concurrent-call limits
    (dialog profiles), then `do_routing(<source endpoint id>)` picks
