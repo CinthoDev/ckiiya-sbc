@@ -85,8 +85,9 @@ or a password hash, the console setup is skipped. The same host data is
 applied once, so a key you delete later does not come back on reboot.
 
 Then open `http://<address>:8080` and create the first web user with the
-setup token. Over SSH it is in `/var/lib/ckiiya-sbc/setup-token` until the
-first web user exists.
+setup token. After logging in it is in `/var/lib/ckiiya-sbc/setup-token`
+and the service log (`journalctl -u ckiiya-sbc | grep "setup token"`)
+until the first web user exists.
 
 Every wired network port uses DHCP. For a static address, replace
 `/etc/systemd/network/50-dhcp.network` with, for example:
