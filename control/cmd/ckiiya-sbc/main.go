@@ -23,6 +23,7 @@ import (
 	"github.com/CinthoDev/ckiiya-sbc/control/internal/collect"
 	"github.com/CinthoDev/ckiiya-sbc/control/internal/opensips"
 	"github.com/CinthoDev/ckiiya-sbc/control/internal/store"
+	"github.com/CinthoDev/ckiiya-sbc/control/internal/update"
 	"github.com/CinthoDev/ckiiya-sbc/control/internal/webui"
 )
 
@@ -36,6 +37,9 @@ func env(k, def string) string {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "update" {
+		os.Exit(updateCmd(os.Args[2:]))
+	}
 	dataDir := flag.String("data", env("SBC_DATA_DIR", "/var/lib/ckiiya-sbc"), "data directory")
 	listen := flag.String("listen", env("SBC_LISTEN", ":8080"), "web UI / API listen address")
 	adminUser := flag.String("admin-user", env("SBC_ADMIN_USER", ""), "create this admin on first start (optional)")
@@ -95,7 +99,8 @@ func main() {
 	pl := opensips.DefaultPlumbing()
 	mi := opensips.NewMI(fmt.Sprintf("127.0.0.1:%d", pl.MIPort))
 	sampler := &collect.Sampler{MI: mi, RTPEngineURL: fmt.Sprintf("http://127.0.0.1:%d/metrics", pl.RTPEngineHTTP), Store: st, DataDir: *dataDir, Log: log}
-	a := &app.App{Store: st, Renderer: opensips.NewRenderer(*dataDir, pl), MI: mi, Sampler: sampler, Log: log, Version: version}
+	a := &app.App{Store: st, Renderer: opensips.NewRenderer(*dataDir, pl), MI: mi, Sampler: sampler, Log: log, Version: version,
+		Updates: &app.Updates{Paths: update.Paths{Dir: filepath.Join(*dataDir, "updates")}, KeyDir: update.KeyDir}}
 
 	// Render everything once at boot so OpenSIPS and rtpengine can start.
 	if res := a.Apply(); !res.OK {

@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+UNITS="ckiiya-sbc.service ckiiya-sbc-opensips.service ckiiya-sbc-rtpengine.service ckiiya-sbc-update.path ckiiya-sbc-security.timer"
+if [ "$1" = configure ]; then
+	getent group sbc >/dev/null || addgroup --system sbc
+	getent passwd sbc >/dev/null || adduser --system --ingroup sbc --home /var/lib/ckiiya-sbc --no-create-home sbc
+	install -d -o sbc -g sbc -m 0750 /var/lib/ckiiya-sbc /var/lib/ckiiya-sbc/updates /var/lib/ckiiya-sbc/updates/inbox
+	install -d -o root -g root -m 0755 /var/lib/ckiiya-sbc/updates/installed
+	[ -d /run/systemd/system ] && systemctl daemon-reload || true
+	# The distribution units run with their own configs; ours run supervised
+	# versions that follow the config ckiiya-sbc generates.
+	systemctl mask opensips.service rtpengine-daemon.service >/dev/null 2>&1 || true
+	systemctl enable $UNITS >/dev/null 2>&1 || true
+	# Services are restarted by the updater after its checks, not here.
+fi
+exit 0

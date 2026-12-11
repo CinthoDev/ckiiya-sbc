@@ -1,0 +1,5 @@
+# Upgrade installed packages only from the security archive. The main archive
+# ranks below installed versions, so it only supplies new dependencies.
+Package: *
+Pin: release n=bookworm
+Pin-Priority: 50

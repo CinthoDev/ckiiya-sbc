@@ -95,6 +95,11 @@ func (s *Server) Handler() http.Handler {
 	admin("DELETE /api/users/{id}", s.deleteUser)
 	view("POST /api/password", s.changePassword)
 
+	view("GET /api/updates", s.updates)
+	admin("POST /api/updates/check", s.checkUpdates)
+	admin("POST /api/updates/install", s.installOnline)
+	admin("POST /api/updates/upload", s.uploadUpdate)
+
 	admin("GET /api/backup", s.backup)
 	admin("POST /api/restore", s.restore)
 

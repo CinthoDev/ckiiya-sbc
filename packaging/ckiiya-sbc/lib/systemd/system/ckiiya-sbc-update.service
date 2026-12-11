@@ -1,0 +1,10 @@
+[Unit]
+Description=Install a queued Ckiiya SBC update (signature check, health check, rollback)
+After=ckiiya-sbc.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/ckiiya-sbc
+ExecStart=/usr/bin/ckiiya-sbc update run-request
+# apt and the health check together take a few minutes at most.
+TimeoutStartSec=30min

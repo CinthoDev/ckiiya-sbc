@@ -1,0 +1,85 @@
+name: Release
+
+# Publishes a release when VERSION changes on main (or by hand): the
+# packages, a signed update file with the current Debian security fixes,
+# both appliance images, and latest.json for online updates.
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: { group: release, cancel-in-progress: false }
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs: { version: "${{ steps.v.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Signing key is set up
+        env: { CKIIYA_UPDATE_KEY: "${{ secrets.CKIIYA_UPDATE_KEY }}" }
+        run: |
+          if [ -z "$CKIIYA_UPDATE_KEY" ]; then echo "::error::Add the CKIIYA_UPDATE_KEY secret (see docs/updates.md)"; exit 1; fi
+          ls packaging/update-keys/*.pub >/dev/null 2>&1 || { echo "::error::No public key in packaging/update-keys/"; exit 1; }
+      - name: Not released yet
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if gh release view "v$(cat VERSION)" >/dev/null 2>&1; then echo "::error::v$(cat VERSION) already exists; bump VERSION"; exit 1; fi
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+    with: { build_image: true }
+
+  publish:
+    needs: [check, ci]
+    runs-on: ubuntu-24.04
+    env: { VERSION: "${{ needs.check.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: control/go.sum }
+      - uses: actions/download-artifact@v4
+        with: { name: debs, path: dist/debs }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "image-*", path: dist/images, merge-multiple: true }
+      - name: Debian security updates
+        run: docker run --rm -v "$PWD:/src" -w /src debian:bookworm packaging/security-debs.sh
+      - name: Signed update file
+        env: { CKIIYA_UPDATE_KEY: "${{ secrets.CKIIYA_UPDATE_KEY }}" }
+        run: |
+          cd control && go build -o ../bin/ckiiya-sbc ./cmd/ckiiya-sbc && cd ..
+          F=ckiiya-sbc-$VERSION-amd64.update
+          bin/ckiiya-sbc update build -o dist/$F -version "$VERSION" -notes "Ckiiya SBC $VERSION" dist/debs/*.deb dist/security-debs/*.deb
+          bin/ckiiya-sbc update verify -keys packaging/update-keys dist/$F
+          SUM=$(sha256sum dist/$F | cut -d' ' -f1)
+          SIZE=$(stat -c %s dist/$F)
+          printf '{"version":"%s","file":"%s","sha256":"%s","size":%s,"published":"%s"}\n' \
+            "$VERSION" "$F" "$SUM" "$SIZE" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/latest.json
+          cp packaging/security.lock dist/security.lock
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd dist
+          mv images/* .
+          sha256sum *.update *.qcow2 *.img.zst debs/*.deb > SHA256SUMS
+          cat > notes.md <<NOTES
+          Ckiiya SBC $VERSION
+
+          - **ckiiya-sbc-$VERSION-amd64-vm.qcow2**: virtual machines (KVM, Proxmox; convert for VMware/Hyper-V)
+          - **ckiiya-sbc-$VERSION-amd64-metal.img.zst**: physical servers. Write it to a USB stick, boot, run \`ckiiya-sbc-install\`
+          - **ckiiya-sbc-$VERSION-amd64.update**: signed update for existing appliances (Settings > Updates, or \`ckiiya-sbc update apply\`)
+
+          Components: $(for d in debs/ckiiya-ffmpeg_*.deb debs/ckiiya-rtpengine_*.deb debs/opensips_*.deb; do printf '%s %s, ' "$(dpkg-deb -f $d Package)" "$(dpkg-deb -f $d Version)"; done)
+          Debian security fixes included: $(wc -l < security.lock)
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Ckiiya SBC $VERSION" --notes-file notes.md \
+            *.update latest.json SHA256SUMS security.lock *.qcow2 *.img.zst *.manifest.json debs/*.deb

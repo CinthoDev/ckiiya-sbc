@@ -90,13 +90,16 @@ restrict to your admin network).
 
 ## Appliance image
 
-`image/` builds a Debian 12 disk image (UEFI, qcow2 for KVM/Proxmox, raw for
-`dd`) with OpenSIPS, rtpengine and ckiiya-sbc as systemd services, an nftables
-firewall, SSH keys only, and automatic security updates. See
-[docs/install.md](docs/install.md).
+`image/` builds two Debian 12 images: one for virtual machines (about
+200 MB to download) and one for physical servers that boots from USB and
+installs to a disk. They run OpenSIPS, rtpengine (with a voice-only FFmpeg for
+transcoding) and ckiiya-sbc as systemd services, with an nftables firewall,
+SSH keys only, nightly Debian security updates, and signed offline updates
+with automatic rollback. See [docs/install.md](docs/install.md) and
+[docs/updates.md](docs/updates.md).
 
 ```sh
-sudo ./image/build.sh     # or run the "image" job of the CI workflow
+make debs && sudo ./image/build.sh vm     # or: metal
 ```
 
 ## Repository layout
@@ -106,8 +109,9 @@ sudo ./image/build.sh     # or run the "image" job of the CI workflow
 | `control/` | Go control service: API, config generator, collectors, embedded UI |
 | `control/internal/opensips/opensips.cfg.tmpl` | The OpenSIPS SBC script |
 | `web/` | React + Tailwind UI |
-| `opensips/`, `rtpengine/` | Container images and supervisor scripts |
-| `image/` | mkosi appliance image |
+| `packaging/` | Builds of FFmpeg (voice-only), rtpengine and the .deb packages; slim container images |
+| `image/` | mkosi appliance images (vm, metal) |
+| `tools/`, `.github/workflows/` | CI, releases, and the weekly upstream watch |
 | `tests/e2e.sh` | End-to-end SIP tests with SIPp |
 | `docs/` | Install, Asterisk and architecture notes |
 

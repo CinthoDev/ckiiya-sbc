@@ -1,0 +1,13 @@
+[Unit]
+Description=Install Debian security updates for Ckiiya SBC
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/ckiiya-sbc/updates/security-updates-enabled
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/ckiiya-sbc
+ExecStart=/usr/bin/ckiiya-sbc update security
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
