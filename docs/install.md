@@ -119,8 +119,10 @@ make debs                       # voice-only FFmpeg, rtpengine, OpenSIPS, ckiiya
 sudo ./image/build.sh vm        # or: metal
 ```
 
-The images land in `image/build/`. The CI workflow does the same when run
-with "build images", and boot-tests the VM image in QEMU.
+The images land in `image/build/`. CI does the same on every push to main
+and on every pull request that changes more than docs, then boot-tests the
+VM image in QEMU. To build them for another branch, run the CI workflow by
+hand with "build and boot-test the appliance images".
 
 ## Sizing
 
