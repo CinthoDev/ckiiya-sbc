@@ -1,0 +1,157 @@
+#!/bin/sh
+# Wraps the console login (getty) on every console, screen and serial alike.
+# Until the appliance has an administrator, it runs the first-boot setup on
+# the console where someone presses Enter, then starts the login prompt
+# given as arguments:
+#
+#   1. choose the root password (console login; SSH never takes passwords)
+#   2. optionally add an SSH public key for root: pasted, or fetched from
+#      GitHub (gh:USERNAME) or an https:// URL, for screens that cannot paste
+#   3. show the web UI address and its one-time setup token
+#
+# The image ships with root locked and no keys, and there is no default
+# password. If the VM host already provided keys or a password hash (see
+# provision), the setup is skipped.
+STATE=${CKIIYA_IMAGE_STATE:-/var/lib/ckiiya-sbc-image}
+DONE=$STATE/console-setup-done
+LOCK=${CKIIYA_LOCK:-/run/ckiiya-console-setup.lock}
+TOKEN=${CKIIYA_TOKEN_FILE:-/var/lib/ckiiya-sbc/setup-token}
+SSH_DIR=${CKIIYA_ROOT_SSH:-/root/.ssh}
+MINLEN=10
+
+[ -e "$DONE" ] && exec "$@"
+
+# Ctrl-C must not drop to an unconfigured login prompt half way through.
+trap '' INT QUIT TSTP
+
+addr() {
+	ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p'
+}
+
+clear 2>/dev/null || printf '\033[H\033[2J'
+cat <<TXT
+
+  Ckiiya SBC: first start
+
+  This appliance has no administrator yet. Press Enter on this console to
+  set it up. (Already set up from another console? Press Enter to log in.)
+
+TXT
+read -r _ || exit 0
+[ -e "$DONE" ] && exec "$@"
+
+mkdir -p "$(dirname "$LOCK")"
+exec 9>"$LOCK"
+if ! flock -n 9; then
+	echo "  Setup is running on another console. Waiting for it to finish..."
+	flock 9
+	exec 9>&-
+	exec "$@"
+fi
+[ -e "$DONE" ] && exec "$@"
+
+# --- 1. root password
+cat <<TXT
+
+  1/3  Administrator password
+
+  Choose a password for "root", at least $MINLEN characters. You use it to
+  log in on this console. SSH accepts keys only (step 2).
+
+TXT
+while :; do
+	stty -echo 2>/dev/null
+	printf '  Password: '; IFS= read -r pw1; echo
+	printf '  Again:    '; IFS= read -r pw2; echo
+	stty echo 2>/dev/null
+	if [ "${#pw1}" -lt "$MINLEN" ]; then
+		echo "  Too short: use at least $MINLEN characters."
+	elif [ "$pw1" != "$pw2" ]; then
+		echo "  The two entries differ."
+	elif printf 'root:%s\n' "$pw1" | ${CKIIYA_CHPASSWD:-chpasswd}; then
+		break
+	else
+		echo "  Could not set the password; try again."
+	fi
+done
+unset pw1 pw2
+echo "  Password set."
+
+# --- 2. SSH key
+add_key() { # $1: file with candidate lines; prints what it added
+	n=0
+	install -d -m 0700 "$SSH_DIR"
+	[ -e "$SSH_DIR/authorized_keys" ] || install -m 0600 /dev/null "$SSH_DIR/authorized_keys"
+	while IFS= read -r line; do
+		line=$(printf '%s' "$line" | tr -d '\r')
+		case "$line" in '' | '#'*) continue ;; esac
+		printf '%s\n' "$line" > "$1.one"
+		fp=$(ssh-keygen -l -f "$1.one" 2>/dev/null) || continue
+		grep -qxF "$line" "$SSH_DIR/authorized_keys" || printf '%s\n' "$line" >> "$SSH_DIR/authorized_keys"
+		echo "  Added: $fp"
+		n=$((n + 1))
+	done < "$1"
+	rm -f "$1.one"
+	[ "$n" -gt 0 ]
+}
+cat <<'TXT'
+
+  2/3  SSH access (optional)
+
+  Paste an SSH public key (ssh-ed25519 AAAA... you@host), or type
+  gh:USERNAME to fetch your keys from GitHub, or an https:// URL of a
+  keys file. Press Enter to skip; you can add keys later in
+  /root/.ssh/authorized_keys.
+
+TXT
+tmpk=$(mktemp)
+while :; do
+	printf '  Key: '
+	read -r key || break
+	case "$key" in
+	'') echo "  Skipped."; break ;;
+	gh:*) url="https://github.com/${key#gh:}.keys" ;;
+	https://*) url=$key ;;
+	*) url= ;;
+	esac
+	if [ -n "$url" ]; then
+		if ! curl -fsSL --max-time 20 --max-filesize 65536 "$url" > "$tmpk" 2>/dev/null; then
+			echo "  Could not fetch $url (is the network up?). Try again, or press Enter to skip."
+			continue
+		fi
+	else
+		printf '%s\n' "$key" > "$tmpk"
+	fi
+	if add_key "$tmpk"; then break; fi
+	echo "  No valid SSH public key found. Try again, or press Enter to skip."
+done
+rm -f "$tmpk"
+
+mkdir -p "$STATE"
+touch "$DONE"
+
+# --- 3. web UI
+ip=$(addr)
+i=0
+while [ ! -s "$TOKEN" ] && [ $i -lt 30 ] && [ -z "${CKIIYA_TEST:-}" ]; do sleep 1; i=$((i + 1)); done
+cat <<TXT
+
+  3/3  Web UI
+
+  Open http://${ip:-<this address>}:8080 and create the first web user.
+TXT
+if [ -s "$TOKEN" ]; then
+	printf '  It asks for this one-time setup token:\n\n      %s\n\n' "$(cat "$TOKEN")"
+	echo "  (Also in $TOKEN until the first web user exists.)"
+else
+	echo "  It asks for the one-time setup token in $TOKEN (log in to see it)."
+fi
+echo
+echo "  SSH host key fingerprints of this appliance:"
+for k in /etc/ssh/ssh_host_*_key.pub; do
+	[ -e "$k" ] && printf '      %s\n' "$(ssh-keygen -l -f "$k" 2>/dev/null)"
+done
+printf '\n  Press Enter to continue to the login prompt. '
+read -r _
+exec 9>&-
+exec "$@"

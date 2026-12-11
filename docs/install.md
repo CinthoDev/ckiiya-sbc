@@ -47,13 +47,46 @@ needs (graphics, sound, Wi-Fi, Bluetooth, cameras).
 3. Log in on the console and run `ckiiya-sbc-install`. Pick the internal disk
    and type `ERASE` to confirm. Remove the stick and restart.
 
-### First start
+### First start and logging in
 
-On first start the system partition grows to fill the disk, and the console
-asks you to choose a password for the `root` account. SSH accepts keys only:
-add yours with `mkdir -p /root/.ssh && nano /root/.ssh/authorized_keys`.
+The image has no default password: `root` is locked and SSH accepts keys
+only. Each appliance makes its own SSH host keys on first start. You get in
+one of two ways.
 
-Then open `http://<address>:8080` and create the first web user.
+**On the console** (screen or serial). Press Enter at the "first start"
+screen and:
+
+1. choose the `root` password (10 characters or more). It is for console
+   logins; SSH never accepts it.
+2. optionally add an SSH key for `root`: paste it, or type `gh:USERNAME` to
+   fetch your GitHub keys, or an `https://` URL of a keys file (handy on a
+   screen where you cannot paste).
+3. note the web UI address and its one-time setup token, and the SSH host
+   key fingerprints to check on your first SSH connection.
+
+If several consoles are attached, the first one where Enter is pressed runs
+the setup.
+
+**From the VM host**, without touching the console, the way cloud images
+work (no cloud-init needed):
+
+- **Proxmox**: add a "CloudInit Drive" and set "SSH public key" (and
+  optionally a password, which Proxmox stores hashed). Other NoCloud
+  drives (volume label `cidata`) work the same: `ssh_authorized_keys` in
+  user-data. Keys go to `root`, whatever user name is set.
+- **OpenStack** config drive (`config-2`): the instance key pair.
+- **QEMU / libvirt** systemd credentials, for example
+  `-smbios type=11,value=io.systemd.credential:ssh.authorized_keys.root=ssh-ed25519 AAAA...`.
+  `passwd.hashed-password.root` sets the root password from a crypt(3) hash
+  (`mkpasswd -m yescrypt`).
+
+Plain-text passwords from the host are ignored. When the host provides keys
+or a password hash, the console setup is skipped. The same host data is
+applied once, so a key you delete later does not come back on reboot.
+
+Then open `http://<address>:8080` and create the first web user with the
+setup token. Over SSH it is in `/var/lib/ckiiya-sbc/setup-token` until the
+first web user exists.
 
 Every wired network port uses DHCP. For a static address, replace
 `/etc/systemd/network/50-dhcp.network` with, for example:
