@@ -1,0 +1,17 @@
+[Unit]
+Description=Ckiiya SBC: SSH host keys and administrator access from the VM host
+Documentation=file:/usr/lib/ckiiya-sbc-image/provision
+After=local-fs.target systemd-udev-trigger.service systemd-tmpfiles-setup.service
+Before=ssh.service getty-pre.target systemd-user-sessions.service
+Wants=getty-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/ckiiya-sbc-image/provision
+LoadCredential=ssh.authorized_keys.root
+LoadCredential=passwd.hashed-password.root
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

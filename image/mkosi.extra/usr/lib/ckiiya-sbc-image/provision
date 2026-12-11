@@ -1,0 +1,127 @@
+#!/bin/sh
+# Runs at every boot, before SSH and the console logins start.
+#
+# 1. Creates this machine's own SSH host keys (the image ships none, so no
+#    two appliances share them).
+# 2. Takes administrator access handed over by the VM host, the way cloud
+#    images do, without cloud-init:
+#      - systemd credentials (SMBIOS type 11 or qemu fw_cfg):
+#          ssh.authorized_keys.root      SSH public keys for root
+#          passwd.hashed-password.root   a crypt(3) hash for root's password
+#      - a NoCloud drive (label "cidata", e.g. Proxmox "Cloud-Init" drive):
+#          ssh_authorized_keys in user-data or public-keys in meta-data, and
+#          "password:" only when it is already a crypt(3) hash
+#      - an OpenStack config drive (label "config-2"): public_keys
+#    Keys are added to /root/.ssh/authorized_keys, never removed. The same
+#    input is applied once, so a key deleted later does not come back on
+#    reboot. Plain-text passwords are ignored.
+# CKIIYA_TEST=DIR runs it against test paths (see tests/provision-test.sh).
+# When anything was applied, the first-boot console setup is skipped.
+set -u
+STATE=${CKIIYA_IMAGE_STATE:-/var/lib/ckiiya-sbc-image}
+SSH_DIR=${CKIIYA_ROOT_SSH:-/root/.ssh}
+AK=$SSH_DIR/authorized_keys
+DONE=$STATE/console-setup-done
+SEEN=$STATE/provisioned-input
+
+log() { echo "ckiiya-provision: $*"; }
+
+if [ -z "${CKIIYA_TEST:-}" ]; then
+	ssh-keygen -A >/dev/null && log "SSH host keys present"
+fi
+
+tmp=$(mktemp -d) || exit 1
+mnt=$tmp/mnt
+mkdir -p "$mnt"
+trap 'umount "$mnt" 2>/dev/null; rm -rf "$tmp"' EXIT
+: > "$tmp/keys"
+: > "$tmp/hash"
+
+# Credentials: the service's own copies, else the system store.
+cred() {
+	for d in "${CREDENTIALS_DIRECTORY:-}" /run/credentials/@system; do
+		if [ -n "$d" ] && [ -s "$d/$1" ]; then cat "$d/$1"; return 0; fi
+	done
+	return 1
+}
+if cred ssh.authorized_keys.root >> "$tmp/keys"; then echo >> "$tmp/keys"; log "found SSH keys in a system credential"; fi
+if cred passwd.hashed-password.root > "$tmp/cred-hash"; then
+	head -n1 "$tmp/cred-hash" > "$tmp/hash"; log "found a root password hash in a system credential"
+fi
+
+# Key lines in YAML lists ("- ssh-ed25519 AAAA... me@host"), quotes removed.
+yaml_keys() {
+	sed -n 's/^[[:space:]]*-[[:space:]]*//p' "$1" | sed "s/^[\"']//; s/[\"'][[:space:]]*\$//" |
+		grep -E '^(ssh-|ecdsa-|sk-)' || true
+}
+yaml_hash() {
+	sed -n 's/^password:[[:space:]]*//p' "$1" | sed "s/^[\"']//; s/[\"'][[:space:]]*\$//" |
+		grep -E '^\$[0-9a-z]+\$' | head -n1 || true
+}
+
+if [ -z "${CKIIYA_TEST:-}" ]; then udevadm settle -t 10 2>/dev/null || true; fi
+for label in cidata CIDATA config-2 CONFIG-2; do
+	dev=${CKIIYA_DRIVE_DIR:-/dev/disk/by-label}/$label
+	[ -e "$dev" ] || continue
+	if [ -d "$dev" ]; then src=$dev; else
+		mount -o ro "$dev" "$mnt" 2>/dev/null || { log "cannot mount $dev"; continue; }
+		src=$mnt
+	fi
+	log "reading the $label drive"
+	for f in user-data meta-data openstack/latest/user_data; do
+		[ -f "$src/$f" ] || continue
+		yaml_keys "$src/$f" >> "$tmp/keys"
+		[ -s "$tmp/hash" ] || yaml_hash "$src/$f" > "$tmp/hash"
+	done
+	if [ -f "$src/openstack/latest/meta_data.json" ]; then
+		grep -oE '"(ssh-|ecdsa-|sk-)[^"]*"' "$src/openstack/latest/meta_data.json" |
+			sed 's/^"//; s/"$//; s/\\n$//' >> "$tmp/keys"
+	fi
+	[ "$src" = "$mnt" ] && umount "$mnt"
+	break
+done
+
+[ -s "$tmp/keys" ] || [ -s "$tmp/hash" ] || exit 0
+sum=$(cat "$tmp/keys" "$tmp/hash" | sha256sum | cut -d' ' -f1)
+if [ "$(cat "$SEEN" 2>/dev/null)" = "$sum" ]; then
+	log "already applied this input"
+	exit 0
+fi
+
+applied=0
+install -d -m 0700 "$SSH_DIR"
+[ -e "$AK" ] || install -m 0600 /dev/null "$AK"
+while IFS= read -r line; do
+	line=$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+	case "$line" in '' | '#'*) continue ;; esac
+	printf '%s\n' "$line" > "$tmp/one"
+	if ! fp=$(ssh-keygen -l -f "$tmp/one" 2>/dev/null); then
+		log "ignored a line that is not an SSH public key"
+		continue
+	fi
+	applied=1
+	grep -qxF "$line" "$AK" && continue
+	printf '%s\n' "$line" >> "$AK"
+	log "added SSH key for root: $fp"
+done < "$tmp/keys"
+
+hash=$(cat "$tmp/hash")
+if [ -n "$hash" ]; then
+	if [ -e "$DONE" ]; then
+		log "root already has a password; ignoring the provided hash"
+	elif printf '%s' "$hash" | grep -qE '^\$[0-9a-z]+\$[^:[:space:]]+$'; then
+		if [ -n "${CKIIYA_TEST:-}" ]; then echo "$hash" > "$CKIIYA_TEST/root-hash"; else usermod -p "$hash" root; fi
+		log "set the root password from the provided hash"
+		applied=1
+	else
+		log "ignored a root password that is not a crypt(3) hash"
+	fi
+fi
+
+mkdir -p "$STATE"
+echo "$sum" > "$SEEN"
+if [ "$applied" = 1 ] && [ ! -e "$DONE" ]; then
+	touch "$DONE"
+	log "administrator access was provided by the host; skipping the console setup"
+fi
+exit 0

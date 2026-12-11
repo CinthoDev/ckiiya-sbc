@@ -32,10 +32,15 @@ for k in /usr/lib/modules/*; do
 done
 echo "after trimming: $(du -sxh /usr | cut -f1) in /usr"
 systemctl enable systemd-networkd.service systemd-resolved.service nftables.service ssh.service \
-	systemd-timesyncd.service ckiiya-sbc-console-setup.service
+	systemd-timesyncd.service ckiiya-sbc-provision.service
 # First boot grows the root partition to fill the disk.
 systemctl enable systemd-repart.service 2>/dev/null || true
 ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+# No shared secrets in the image: each appliance makes its own SSH host keys
+# on first boot (ckiiya-sbc-provision), and root stays locked until the
+# first-boot console setup or the VM host provides access.
+rm -f /etc/ssh/ssh_host_*
+usermod -p '!' root
 # build.sh put copies of the installed Ckiiya packages here, so a failed
 # update can roll back to them.
 ls /var/lib/ckiiya-sbc/updates/installed
@@ -45,5 +50,6 @@ cat > /etc/motd <<MOTD
   Ckiiya SBC $VERSION - web UI at http://<this address>:8080
   Logs:    journalctl -u ckiiya-sbc -u ckiiya-sbc-opensips -u ckiiya-sbc-rtpengine
   Updates: ckiiya-sbc update apply FILE   (offline, e.g. from USB)
+  First web user: setup token in /var/lib/ckiiya-sbc/setup-token
 
 MOTD
