@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,6 +136,10 @@ func (a *App) OnSecurityEvent(ev store.SecurityEvent) {
 	if !s.AutoBan || ev.IP == "" {
 		return
 	}
+	// Never ban a configured trunk or PBX: over UDP its address can be forged.
+	if a.isEndpointAddr(ev.IP) {
+		return
+	}
 	n, err := a.Store.CountSecurityEvents(ev.IP, time.Now().Unix()-int64(s.AutoBanWindow))
 	if err != nil || n < s.AutoBanThreshold {
 		return
@@ -175,4 +180,32 @@ func (a *App) Housekeeping(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// isEndpointAddr reports whether ip belongs to an enabled trunk or PBX, by
+// its allowed addresses or its host.
+func (a *App) isEndpointAddr(ip string) bool {
+	p := net.ParseIP(ip)
+	if p == nil {
+		return false
+	}
+	eps, err := a.Store.ListEndpoints()
+	if err != nil {
+		return false
+	}
+	for _, e := range eps {
+		if !e.Enabled {
+			continue
+		}
+		for _, src := range append([]string{e.Host}, e.AllowedIPs...) {
+			if _, n, err := net.ParseCIDR(src); err == nil {
+				if n.Contains(p) {
+					return true
+				}
+			} else if q := net.ParseIP(src); q != nil && q.Equal(p) {
+				return true
+			}
+		}
+	}
+	return false
 }
