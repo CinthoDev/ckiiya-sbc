@@ -53,7 +53,10 @@ On first start the system partition grows to fill the disk, and the console
 asks you to choose a password for the `root` account. SSH accepts keys only:
 add yours with `mkdir -p /root/.ssh && nano /root/.ssh/authorized_keys`.
 
-Then open `http://<address>:8080` and create the first web user.
+Then open `http://<address>:8080` and create the first web user. The setup
+screen asks for a one-time setup token, printed in the service log
+(`journalctl -u ckiiya-sbc | grep "setup token"`) and saved in
+`/var/lib/ckiiya-sbc/setup-token` until the admin exists.
 
 Every wired network port uses DHCP. For a static address, replace
 `/etc/systemd/network/50-dhcp.network` with, for example:

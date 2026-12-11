@@ -9,6 +9,7 @@ export function Login({ setup, onLogin }: { setup: boolean; onLogin: (u: User) =
   const [username, setUsername] = useState(setup ? 'admin' : '')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [token, setToken] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -18,7 +19,7 @@ export function Login({ setup, onLogin }: { setup: boolean; onLogin: (u: User) =
     if (setup && password !== confirm) return setErr('The passwords do not match.')
     setBusy(true)
     try {
-      onLogin(await api.post<User>(setup ? '/api/setup' : '/api/login', { username, password }))
+      onLogin(await api.post<User>(setup ? '/api/setup' : '/api/login', setup ? { username, password, token: token.trim() } : { username, password }))
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -37,7 +38,12 @@ export function Login({ setup, onLogin }: { setup: boolean; onLogin: (u: User) =
         </div>
         <ErrorNote>{err}</ErrorNote>
         <div className="space-y-4">
-          <Field label="Username"><Input autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required /></Field>
+          {setup && (
+            <Field label="Setup token" hint="Printed in the service log and saved in setup-token in the data directory.">
+              <Input autoFocus autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} required />
+            </Field>
+          )}
+          <Field label="Username"><Input autoFocus={!setup} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required /></Field>
           <Field label="Password" hint={setup ? 'At least 10 characters.' : undefined}>
             <Input type="password" autoComplete={setup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required />
           </Field>

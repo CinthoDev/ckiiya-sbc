@@ -49,7 +49,7 @@ function RouteForm({ initial, eps, onClose, onSaved }: { initial: Route; eps: En
 
       <h4 className="mt-6 mb-2 text-xs font-semibold tracking-wide text-ink-2 uppercase">When the call comes from</h4>
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => set('sources', [])} className={`rounded-lg px-3 py-1.5 text-sm ring-1 ring-[var(--ring)] ${r.sources.length === 0 ? 'bg-primary text-primary-ink' : 'bg-surface'}`}>Any trunk or PBX</button>
+        <button onClick={() => set('sources', [])} className={`rounded-lg px-3 py-1.5 text-sm ring-1 ring-[var(--ring)] ${r.sources.length === 0 ? 'bg-primary text-primary-ink' : 'bg-surface'}`}>Any PBX</button>
         {eps.map((e) => {
           const on = r.sources.includes(e.id)
           return (
@@ -123,7 +123,7 @@ export function RoutesPage() {
                 <div className="min-w-48 flex-1">
                   <div className="flex items-center gap-2 font-medium">{r.name}{!r.enabled && <Pill>Disabled</Pill>}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-2">
-                    <span>{r.sources.length ? r.sources.map(name).join(', ') : 'Any source'}</span>
+                    <span>{r.sources.length ? r.sources.map(name).join(', ') : 'Any PBX'}</span>
                     <span>·</span>
                     <span>number {r.prefix ? <span className="font-mono text-ink">{r.prefix}…</span> : 'any'}</span>
                     <ArrowRight className="size-3.5" />

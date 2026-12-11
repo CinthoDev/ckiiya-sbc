@@ -15,6 +15,8 @@ for u in nftables ckiiya-sbc ckiiya-sbc-opensips ckiiya-sbc-rtpengine; do
 	sudo mkdir -p /mnt/img/etc/systemd/system/$u.service.d
 	printf '[Service]\nStandardOutput=journal+console\nStandardError=journal+console\n' | sudo tee /mnt/img/etc/systemd/system/$u.service.d/zz-test.conf >/dev/null
 done
+# Known setup token so the test can create the admin (normally random).
+printf 'Environment=SBC_SETUP_TOKEN=boot-test-token\n' | sudo tee -a /mnt/img/etc/systemd/system/ckiiya-sbc.service.d/zz-test.conf >/dev/null
 sudo du -sh /mnt/img 2>/dev/null; sudo du -sh /mnt/img/usr /mnt/img/lib/modules /mnt/img/lib/firmware /mnt/img/boot /mnt/img/var 2>/dev/null || true
 sudo du -xh --max-depth=4 /mnt/img/usr 2>/dev/null | sort -h | tail -30
 echo '== largest packages'; sudo chroot /mnt/img dpkg-query -W -f='${Installed-Size}\t${Package}\n' | sort -n | tail -25
@@ -39,7 +41,7 @@ while [ $i -lt 120 ]; do
 		echo; echo "web UI answered after $((i * 5)) s"
 		sleep 30
 		U=http://127.0.0.1:18080
-		curl -fsS -c /tmp/jar -H 'Content-Type: application/json' -d '{"username":"admin","password":"boot-test-123"}' $U/api/setup >/dev/null
+		curl -fsS -c /tmp/jar -H 'Content-Type: application/json' -d '{"username":"admin","password":"boot-test-123","token":"boot-test-token"}' $U/api/setup >/dev/null
 		status=$(curl -fsS -b /tmp/jar $U/api/status)
 		echo "$status" | head -c 600; echo
 		rc=0
