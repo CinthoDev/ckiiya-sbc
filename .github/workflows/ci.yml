@@ -34,6 +34,8 @@ jobs:
       - name: Go vet and unit tests
         working-directory: control
         run: go vet ./... && go test ./...
+      - name: Appliance first-boot login scripts
+        run: tests/provision-test.sh
 
   # Builds the packages and the slim container images (one cache, one job),
   # checks the OpenSIPS config and runs the SIP tests against the stack.
@@ -113,7 +115,7 @@ jobs:
         with: { name: debs, path: dist/debs }
       - name: Install mkosi
         run: |
-          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils qemu-system-x86 ovmf zstd systemd-boot-efi reprepro
+          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils qemu-system-x86 ovmf zstd systemd-boot-efi reprepro dosfstools sshpass
           pipx install git+https://github.com/systemd/mkosi.git@v25.3
       - name: Build image
         run: sudo env "PATH=$PATH" ./image/build.sh ${{ matrix.variant }}
