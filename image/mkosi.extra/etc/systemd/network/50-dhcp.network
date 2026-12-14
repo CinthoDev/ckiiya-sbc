@@ -1,0 +1,6 @@
+# DHCP on every wired network port. For a static address, see docs/install.md.
+[Match]
+Name=en* eth*
+
+[Network]
+DHCP=yes

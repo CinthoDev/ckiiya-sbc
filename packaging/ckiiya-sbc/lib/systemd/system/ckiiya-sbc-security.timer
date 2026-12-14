@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly Debian security updates for Ckiiya SBC
+
+[Timer]
+OnCalendar=*-*-* 03:00
+RandomizedDelaySec=2h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

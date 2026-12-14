@@ -7,7 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       build_image:
-        description: Also build the appliance disk image
+        description: Also build and boot-test the appliance images
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      build_image:
         type: boolean
         default: false
 
@@ -29,45 +34,101 @@ jobs:
       - name: Go vet and unit tests
         working-directory: control
         run: go vet ./... && go test ./...
-      - name: OpenSIPS config check
-        run: |
-          docker build -t ckiiya/sbc-opensips:ci opensips
-          mkdir -p /tmp/sbc
-          cd control && go run ./cmd/ckiiya-sbc -data /tmp/sbc -listen 127.0.0.1:18080 & sleep 5; kill %1 || true
-          docker run --rm -v /tmp/sbc:/tmp/sbc --entrypoint opensips ckiiya/sbc-opensips:ci -C -f /tmp/sbc/opensips/opensips.cfg 2>&1 | tee /tmp/check.log
-          grep -q "config file ok" /tmp/check.log
 
-  e2e:
+  # Builds the packages and the slim container images (one cache, one job),
+  # checks the OpenSIPS config and runs the SIP tests against the stack.
+  build:
     runs-on: ubuntu-24.04
     needs: test
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Debian packages
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: packaging/Dockerfile
+          target: debs
+          outputs: type=local,dest=dist/debs
+          cache-from: type=gha,scope=packaging
+          cache-to: type=gha,scope=packaging,mode=max
+      - name: Package sizes
+        run: ls -l dist/debs && for d in dist/debs/*.deb; do echo "$(dpkg-deb -f "$d" Package) $(dpkg-deb -f "$d" Installed-Size) KiB installed"; done
+      - name: rtpengine image
+        uses: docker/build-push-action@v6
+        with: { context: ., file: packaging/Dockerfile, target: rtpengine-runtime, load: true, tags: "ckiiya/sbc-rtpengine:local", cache-from: "type=gha,scope=packaging" }
+      - name: OpenSIPS image
+        uses: docker/build-push-action@v6
+        with: { context: ., file: packaging/Dockerfile, target: opensips-runtime, load: true, tags: "ckiiya/sbc-opensips:local", cache-from: "type=gha,scope=packaging" }
+      - name: Control image
+        uses: docker/build-push-action@v6
+        with: { context: ., load: true, tags: "ckiiya/sbc:local", cache-from: "type=gha,scope=control", cache-to: "type=gha,scope=control,mode=max" }
+      - name: Image sizes
+        run: docker images 'ckiiya/*'
+      - name: Transcoding codecs present
+        run: |
+          docker run --rm --entrypoint sh ckiiya/sbc-rtpengine:local -c 'rtpengine --codecs' | tee /tmp/codecs.txt
+          for c in PCMA PCMU G722 opus speex GSM; do grep -qi "$c" /tmp/codecs.txt || { echo "missing codec $c"; exit 1; }; done
+      - name: OpenSIPS config check
+        run: |
+          mkdir -p /tmp/sbc && sudo chown 10001 /tmp/sbc
+          docker run -d --name ctl -v /tmp/sbc:/var/lib/ckiiya-sbc ckiiya/sbc:local -listen 127.0.0.1:18080
+          sleep 5 && docker rm -f ctl
+          docker run --rm -v /tmp/sbc:/tmp/sbc --entrypoint opensips ckiiya/sbc-opensips:local -C -f /tmp/sbc/opensips/opensips.cfg 2>&1 | tee /tmp/check.log
+          grep -q "config file ok" /tmp/check.log
       - name: Start the stack
         env: { SBC_ADMIN_USER: admin, SBC_ADMIN_PASSWORD: ci-password-123 }
-        run: docker compose up -d --build && sleep 20 && docker compose ps
+        run: docker compose up -d --no-build && sleep 20 && docker compose ps
       - name: End-to-end SIP tests
         run: SBC_IP=$(hostname -I | awk '{print $1}') ADMIN_PASSWORD=ci-password-123 tests/e2e.sh
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail 200
+      - uses: actions/upload-artifact@v4
+        with: { name: debs, path: dist/debs/*.deb, retention-days: 14 }
 
-  image:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_image
+  # Installs the packages in a Debian container and exercises the updater:
+  # a signed update installs, a bad signature is refused, and a failed
+  # health check rolls back.
+  update-test:
     runs-on: ubuntu-24.04
-    needs: test
+    needs: build
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.26", cache-dependency-path: control/go.sum }
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { name: debs, path: dist/debs }
+      - name: Updater test
+        run: docker run --rm -v "$PWD:/src" -w /src debian:bookworm tests/update-test.sh
+
+  image:
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.build_image || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { variant: [vm, metal] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: debs, path: dist/debs }
       - name: Install mkosi
         run: |
-          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils zstd systemd-boot-efi
+          sudo apt-get update && sudo apt-get install -y debian-archive-keyring qemu-utils qemu-system-x86 ovmf zstd systemd-boot-efi reprepro
           pipx install git+https://github.com/systemd/mkosi.git@v25.3
       - name: Build image
-        run: sudo env "PATH=$PATH" ./image/build.sh
+        run: sudo env "PATH=$PATH" ./image/build.sh ${{ matrix.variant }}
+      - name: Image size
+        run: |
+          ls -lh image/build/
+          python3 -c "import json,sys; m=json.load(open(sys.argv[1])); print(len(m['packages']), 'packages')" image/build/*.manifest.json || true
+      - name: Boot test
+        if: matrix.variant == 'vm'
+        run: tests/boot-test.sh image/build/ckiiya-sbc-*-amd64-vm.qcow2
       - uses: actions/upload-artifact@v4
         with:
-          name: ckiiya-sbc-image
-          path: image/build/ckiiya-sbc-*-amd64.qcow2
+          name: image-${{ matrix.variant }}
+          path: |
+            image/build/*.qcow2
+            image/build/*.img.zst
+            image/build/*.manifest.json
+          retention-days: 7

@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/url"
 	"reflect"
 	"strconv"
 )
@@ -42,6 +43,11 @@ type Settings struct {
 	CDRDays    int `json:"cdr_days" key:"cdr_days"`
 	TraceHours int `json:"trace_hours" key:"trace_hours"`
 	SampleDays int `json:"sample_days" key:"sample_days"`
+
+	// Updates (appliance only)
+	SecurityUpdates   bool   `json:"security_updates" key:"security_updates"`       // nightly Debian security fixes when online
+	UpdateURL         string `json:"update_url" key:"update_url"`                   // where to look for Ckiiya SBC releases
+	UpdateAutoInstall bool   `json:"update_auto_install" key:"update_auto_install"` // install new releases without asking
 }
 
 func Defaults() Settings {
@@ -55,8 +61,12 @@ func Defaults() Settings {
 		AutoBan:          true,
 		AutoBanThreshold: 10, AutoBanWindow: 60, AutoBanDuration: 3600,
 		LogLevel: 3, CDRDays: 90, TraceHours: 24, SampleDays: 14,
+		SecurityUpdates: true, UpdateURL: DefaultUpdateURL,
 	}
 }
+
+// DefaultUpdateURL serves latest.json and the update files of each release.
+const DefaultUpdateURL = "https://github.com/CinthoDev/ckiiya-sbc/releases/latest/download"
 
 // FromMap overlays stored values on top of defaults.
 func FromMap(m map[string]string) Settings {
@@ -132,6 +142,12 @@ func (s Settings) Validate() error {
 	for _, r := range s.UserAgent + s.TLSCert + s.TLSKey {
 		if r == '"' || r == '\n' || r == '\r' {
 			return fmt.Errorf("text settings may not contain quotes or newlines")
+		}
+	}
+	if s.UpdateURL != "" {
+		u, err := url.Parse(s.UpdateURL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			return fmt.Errorf("update address must be an http(s) URL")
 		}
 	}
 	return nil

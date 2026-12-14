@@ -1,0 +1,56 @@
+#!/bin/sh
+# Installs Ckiiya SBC from the USB stick it is running from onto an
+# internal disk. The disk is erased. Usage: ckiiya-sbc-install [/dev/DISK]
+set -eu
+[ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
+
+src_part=$(findmnt -no SOURCE /)
+src=/dev/$(lsblk -no PKNAME "$src_part" | head -1)
+
+echo "Running from $src. Disks available for installation:"
+lsblk -dpno NAME,SIZE,MODEL,TRAN -e 7,11 | grep -v "^$src " || true
+target=${1:-}
+if [ -z "$target" ]; then
+	printf '\nInstall to which disk (e.g. /dev/sda or /dev/nvme0n1)? '
+	read -r target
+fi
+[ -b "$target" ] || { echo "$target is not a disk"; exit 1; }
+[ "$target" != "$src" ] || { echo "that is the USB stick this is running from"; exit 1; }
+
+# Copy up to the end of the last partition only.
+sector=$(blockdev --getss "$src")
+end=$(sfdisk --json "$src" | sed -n 's/.*"start": *\([0-9]*\), *"size": *\([0-9]*\).*/\1 \2/p' | awk '{e=$1+$2; if (e>m) m=e} END {print m}')
+bytes=$((end * sector + 1048576))
+tsize=$(blockdev --getsize64 "$target")
+[ "$tsize" -gt "$bytes" ] || { echo "$target is too small ($tsize bytes, need $bytes)"; exit 1; }
+
+printf '\nEverything on %s (%s) will be erased. Type ERASE to continue: ' "$target" "$(lsblk -dno SIZE,MODEL "$target")"
+read -r answer
+[ "$answer" = ERASE ] || { echo "cancelled"; exit 1; }
+
+sync
+echo "Copying $((bytes / 1048576)) MB..."
+dd if="$src" of="$target" bs=4M count=$((bytes / 4194304 + 1)) iflag=fullblock conv=fsync status=progress
+# Move the backup partition table to the end of the new disk and give the
+# copy its own identifiers, so the stick and the disk never get mixed up.
+sfdisk --relocate gpt-bak-std "$target"
+sfdisk --disk-id "$target" "$(cat /proc/sys/kernel/random/uuid)"
+n=$(sfdisk --json "$target" | grep -c '"node"')
+i=1
+while [ $i -le "$n" ]; do
+	sfdisk --part-uuid "$target" $i "$(cat /proc/sys/kernel/random/uuid)" >/dev/null
+	i=$((i + 1))
+done
+partprobe "$target" 2>/dev/null || blockdev --rereadpt "$target" || true
+udevadm settle
+for p in $(lsblk -lnpo NAME,FSTYPE "$target" | awk '$2=="ext4"{print $1}'); do
+	e2fsck -fy "$p" >/dev/null 2>&1 || true
+	tune2fs -U random "$p" >/dev/null
+done
+sync
+cat <<TXT
+
+Installed. Remove the USB stick and restart. On first start the system
+partition grows to fill $target and you are asked for an administrator
+password on the console.
+TXT

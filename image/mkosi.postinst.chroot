@@ -1,17 +1,49 @@
 #!/bin/sh
 # Runs inside the image after packages are installed.
 set -e
-adduser --system --group --home /var/lib/ckiiya-sbc --no-create-home sbc
-# The distro units run with their own config; ours run the supervised
-# versions that follow the config ckiiya-sbc generates.
-systemctl mask opensips.service rtpengine-daemon.service 2>/dev/null || true
-systemctl enable ckiiya-sbc.service ckiiya-sbc-opensips.service ckiiya-sbc-rtpengine.service \
-	nftables.service ssh.service systemd-timesyncd.service unattended-upgrades.service
+
+# The bootstrap picks usrmerge (which needs Perl) to satisfy init-system-helpers
+# before usr-is-merged is installed. /usr is already merged, so drop it and
+# the Perl it brought; perl-base (essential) stays.
+if dpkg-query -W -f='${Status}' usr-is-merged 2>/dev/null | grep -q installed; then
+	pkgs=""
+	for p in usrmerge libfile-find-rule-perl libnumber-compare-perl libtext-glob-perl perl perl-modules-5.36 libperl5.36; do
+		if dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed'; then pkgs="$pkgs $p"; fi
+	done
+	# shellcheck disable=SC2086
+	if [ -n "$pkgs" ]; then dpkg --purge $pkgs; fi
+fi
+
+# Apply the size exclusions in /etc/dpkg/dpkg.cfg.d/50-ckiiya-slim to what
+# is already installed (dpkg only honours them for later installs).
+for d in /usr/share/doc/*; do
+	if [ -d "$d" ]; then find "$d" -mindepth 1 ! -name copyright -exec rm -rf {} + 2>/dev/null || true; fi
+done
+grep '^path-exclude=' /etc/dpkg/dpkg.cfg.d/50-ckiiya-slim | cut -d= -f2- | grep -v '^/usr/share/doc/' |
+	while read -r pat; do
+		# shellcheck disable=SC2086
+		for f in $pat; do
+			case "$f" in /usr/share/locale/locale.alias) continue ;; esac
+			if [ -e "$f" ]; then rm -rf "$f"; fi
+		done
+	done
+for k in /usr/lib/modules/*; do
+	if [ -d "$k" ]; then depmod -a "$(basename "$k")"; fi
+done
+echo "after trimming: $(du -sxh /usr | cut -f1) in /usr"
+systemctl enable systemd-networkd.service systemd-resolved.service nftables.service ssh.service \
+	systemd-timesyncd.service ckiiya-sbc-console-setup.service
 # First boot grows the root partition to fill the disk.
 systemctl enable systemd-repart.service 2>/dev/null || true
-cat > /etc/motd <<'MOTD'
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+# build.sh put copies of the installed Ckiiya packages here, so a failed
+# update can roll back to them.
+ls /var/lib/ckiiya-sbc/updates/installed
+VERSION=$(dpkg-query -W -f='${Version}' ckiiya-sbc)
+cat > /etc/motd <<MOTD
 
-  Ckiiya SBC 1.0.0 - open the web UI at http://<this address>:8080
-  Logs: journalctl -u ckiiya-sbc -u ckiiya-sbc-opensips -u ckiiya-sbc-rtpengine
+  Ckiiya SBC $VERSION - web UI at http://<this address>:8080
+  Logs:    journalctl -u ckiiya-sbc -u ckiiya-sbc-opensips -u ckiiya-sbc-rtpengine
+  Updates: ckiiya-sbc update apply FILE   (offline, e.g. from USB)
 
 MOTD

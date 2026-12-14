@@ -166,6 +166,29 @@ export type Settings = {
   cdr_days: number
   trace_hours: number
   sample_days: number
+  security_updates: boolean
+  update_url: string
+  update_auto_install: boolean
+}
+
+export type UpdateStatus = {
+  state: 'idle' | 'verifying' | 'installing' | 'checking' | 'rolling_back' | 'done' | 'failed' | 'rolled_back'
+  version?: string
+  message?: string
+  started?: string
+  finished?: string
+  changed?: string[]
+  reboot_required?: boolean
+  log?: string[]
+}
+
+export type Updates = {
+  appliance: boolean
+  version: string
+  queued: boolean
+  status: UpdateStatus
+  security: { last_run: string; ok: boolean; upgraded: string[] | null; reboot_required: boolean; message?: string } | null
+  online: { latest?: { version: string; published: string; size: number }; available: boolean; error?: string; checked?: string; busy: boolean }
 }
 
 export type Status = {

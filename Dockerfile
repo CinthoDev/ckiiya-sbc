@@ -16,8 +16,8 @@ COPY control/go.mod control/go.sum ./
 RUN --mount=type=secret,id=ca,target=/etc/ssl/certs/ca-certificates.crt,required=false go mod download
 COPY control/ ./
 COPY --from=web /web/dist/ ./internal/webui/dist/
-ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -tags timetzdata -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/ckiiya-sbc ./cmd/ckiiya-sbc
+COPY VERSION /VERSION
+RUN CGO_ENABLED=0 go build -tags timetzdata -trimpath -ldflags "-s -w -X main.version=$(cat /VERSION)" -o /out/ckiiya-sbc ./cmd/ckiiya-sbc
 
 FROM alpine:3.22
 COPY --from=go /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

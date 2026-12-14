@@ -1,39 +1,40 @@
 #!/usr/bin/env bash
-# Builds the Ckiiya SBC appliance disk image (raw + qcow2).
+# Builds the Ckiiya SBC appliance image.
 #
-#   sudo ./image/build.sh            # needs: mkosi >= 24, go, node, qemu-img
+#   sudo ./image/build.sh vm      # KVM, Proxmox, VMware, cloud  -> .qcow2
+#   sudo ./image/build.sh metal   # physical servers, USB stick  -> .img.zst
 #
-# Output: image/build/ckiiya-sbc-1.0.0-amd64.qcow2
+# Needs mkosi 25, reprepro, qemu-img and zstd. The Ckiiya packages are taken from
+# dist/debs/ (build them with `make debs`, which needs Docker).
 set -euo pipefail
+VARIANT=${1:-vm}
+case "$VARIANT" in vm|metal) ;; *) echo "usage: $0 vm|metal"; exit 2 ;; esac
 cd "$(dirname "$0")"
 ROOT=$(cd .. && pwd)
-VERSION=$(sed -n 's/^ImageVersion=//p' mkosi.conf)
+VERSION=$(cat "$ROOT/VERSION")
+DEBS="$ROOT/dist/debs"
 
-echo "== building web UI and ckiiya-sbc $VERSION"
-(cd "$ROOT/web" && npm ci --no-audit --no-fund && npm run build)
-mkdir -p "$ROOT/control/internal/webui/dist"
-cp -r "$ROOT/web/dist/." "$ROOT/control/internal/webui/dist/"
-mkdir -p mkosi.extra/usr/local/bin
-(cd "$ROOT/control" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags timetzdata -trimpath \
-	-ldflags "-s -w -X main.version=$VERSION" -o "$OLDPWD/mkosi.extra/usr/local/bin/ckiiya-sbc" ./cmd/ckiiya-sbc)
-mkdir -p mkosi.extra/usr/local/lib/ckiiya-sbc
-install -m 0755 "$ROOT/opensips/supervise.sh" mkosi.extra/usr/local/lib/ckiiya-sbc/supervise-opensips.sh
-install -m 0755 "$ROOT/rtpengine/supervise.sh" mkosi.extra/usr/local/lib/ckiiya-sbc/supervise-rtpengine.sh
+ls "$DEBS"/ckiiya-sbc_*.deb >/dev/null 2>&1 || { echo "no packages in $DEBS; run 'make debs' first"; exit 1; }
 
-echo "== fetching the OpenSIPS apt key"
-curl -fsSL https://apt.opensips.org/opensips-org.gpg -o mkosi.sandbox/etc/apt/keyrings/opensips.gpg
-# The image needs the repo too, for security updates of OpenSIPS.
-mkdir -p mkosi.extra/etc/apt/sources.list.d mkosi.extra/etc/apt/keyrings
-cp mkosi.sandbox/etc/apt/sources.list.d/opensips.sources mkosi.extra/etc/apt/sources.list.d/
-cp mkosi.sandbox/etc/apt/keyrings/opensips.gpg mkosi.extra/etc/apt/keyrings/
+echo "== Ckiiya SBC $VERSION, $VARIANT image"
+rm -rf mkosi.packages mkosi.extra/var
+mkdir -p mkosi.packages mkosi.extra/var/lib/ckiiya-sbc/updates/installed
+cp "$DEBS"/*.deb mkosi.packages/
+# Copies of the managed packages, for rolling back a failed update.
+cp "$DEBS"/ckiiya-*.deb "$DEBS"/opensips*.deb mkosi.extra/var/lib/ckiiya-sbc/updates/installed/
 
-echo "== building the image"
-mkosi --force build
+mkosi --profile "$VARIANT" --image-version "$VERSION" --force build
+
 cd build
-RAW="ckiiya-sbc-${VERSION}-amd64.raw"
-zstd -dc "ckiiya-sbc_${VERSION}.raw.zst" > "$RAW" 2>/dev/null || true
-if command -v qemu-img >/dev/null && [ -s "$RAW" ]; then
-	qemu-img convert -O qcow2 -c "$RAW" "ckiiya-sbc-${VERSION}-amd64.qcow2"
-	rm -f "$RAW"
+NAME="ckiiya-sbc-${VERSION}-amd64-${VARIANT}"
+RAW=$(ls -t ckiiya-sbc_"$VERSION"*.raw* | head -1)
+case "$RAW" in *.zst) zstd -dc "$RAW" > "$NAME.raw" ;; *) mv "$RAW" "$NAME.raw" ;; esac
+rm -f ckiiya-sbc_"$VERSION"*.raw*
+if [ "$VARIANT" = vm ]; then
+	qemu-img convert -O qcow2 -c "$NAME.raw" "$NAME.qcow2"
+	rm -f "$NAME.raw"
+else
+	zstd -19 -T0 --rm -f "$NAME.raw" -o "$NAME.img.zst"
 fi
+[ -f ckiiya-sbc_"$VERSION".manifest ] && mv ckiiya-sbc_"$VERSION".manifest "$NAME.manifest.json"
 ls -lh

@@ -4,6 +4,7 @@ import { api, type ApplyResult, type Settings, type Status, type User } from '..
 import { fmtDateTime, fmtUptime } from '../lib/format'
 import { Button, Card, ErrorNote, Field, Input, Modal, NumberInput, PageHeader, Select, Toggle, useConfirm, usePoll, useToast } from '../components/ui'
 import { useUser } from '../App'
+import { UpdatesCard } from './UpdatesCard'
 
 function Section({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
@@ -197,6 +198,7 @@ export function SettingsPage() {
             </Section>
           </fieldset>
         </Card>
+        {isAdmin && <UpdatesCard settings={s} onSaved={setS} />}
         <div className="grid gap-3 lg:grid-cols-2">
           {isAdmin && <Users />}
           {isAdmin && <Backup />}
