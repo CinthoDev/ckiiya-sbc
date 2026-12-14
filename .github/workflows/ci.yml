@@ -20,6 +20,31 @@ permissions:
   contents: read
 
 jobs:
+  # Decides whether to build and boot-test the appliance images: always on
+  # main, when asked for on a manual or release run, and on pull requests
+  # unless the change only touches docs. The image carries the control
+  # binary, the web UI and every package, so almost any change can break it.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs: { image: "${{ steps.c.outputs.image }}" }
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with: { fetch-depth: 2 }
+      - id: c
+        env: { EVENT: "${{ github.event_name }}", BUILD_IMAGE: "${{ inputs.build_image }}" }
+        run: |
+          case "$EVENT" in
+          push) image=true ;;
+          pull_request)
+            # The checkout is the PR merged into its base; parent 1 is the base.
+            git diff --name-only HEAD^1 HEAD > /tmp/changed
+            cat /tmp/changed
+            if grep -qvE '^(docs/|tools/|LICENSE$|[^/]*\.md$|\.github/workflows/(watch-upstream|release)\.yml$)' /tmp/changed; then image=true; else image=false; fi ;;
+          *) image=${BUILD_IMAGE:-false} ;;
+          esac
+          echo "image=$image" | tee -a "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-24.04
     steps:
@@ -102,10 +127,13 @@ jobs:
       - name: Updater test
         run: docker run --rm -v "$PWD:/src" -w /src debian:bookworm tests/update-test.sh
 
+  # Builds both images and boots the VM one in QEMU (tests/boot-test.sh):
+  # web UI, OpenSIPS and rtpengine up, SSH key logins, console setup.
   image:
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.build_image || github.event_name == 'push'
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-24.04
-    needs: build
+    needs: [changes, build]
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix: { variant: [vm, metal] }
