@@ -68,6 +68,13 @@ while [ $i -lt 120 ]; do
 		if $SSH -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no root@127.0.0.1 true 2>/dev/null; then
 			echo "SSH accepted a login without a key"; rc=1
 		fi
+		# The image is copied onto an 8 GB disk; first boot must grow the root
+		# file system to fill it.
+		size=$($SSH -i /tmp/bootkey-cred root@127.0.0.1 "df -BG --output=size / | tail -1 | tr -dc 0-9" 2>/dev/null || echo 0)
+		if [ "${size:-0}" -ge 6 ]; then echo "root file system grew to ${size} GB: ok"; else
+			echo "root file system is ${size} GB, not grown"; rc=1
+			$SSH -i /tmp/bootkey-cred root@127.0.0.1 'lsblk; systemctl status systemd-repart --no-pager; journalctl -b -u systemd-repart -u systemd-growfs-root --no-pager | tail -20' 2>&1 | tail -40
+		fi
 		# The web UI's first admin needs the one-time setup token, read over SSH.
 		TOKEN=$($SSH -i /tmp/bootkey-drive root@127.0.0.1 'cat /var/lib/ckiiya-sbc/setup-token 2>/dev/null' || true)
 		curl -fsS -c /tmp/jar -H 'Content-Type: application/json' \

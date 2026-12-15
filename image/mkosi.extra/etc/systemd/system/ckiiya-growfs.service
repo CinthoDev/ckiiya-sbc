@@ -1,0 +1,16 @@
+# systemd-repart grows the root partition on first boot, but on Debian 12
+# nothing then grows the ext4 file system inside it (GrowFileSystem= only
+# acts through systemd-gpt-auto, which this image does not use). Resize it
+# online here. resize2fs is a no-op once the file system fills the partition.
+[Unit]
+Description=Grow the root file system to fill its partition
+After=systemd-repart.service
+Wants=systemd-repart.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/lib/ckiiya-sbc-image/not-usb-boot
+ExecStart=/bin/sh -c 'resize2fs "$(findmnt -no SOURCE /)"'
+
+[Install]
+WantedBy=multi-user.target
