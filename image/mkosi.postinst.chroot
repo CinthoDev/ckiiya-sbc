@@ -33,8 +33,9 @@ done
 echo "after trimming: $(du -sxh /usr | cut -f1) in /usr"
 systemctl enable systemd-networkd.service systemd-resolved.service nftables.service ssh.service \
 	systemd-timesyncd.service ckiiya-sbc-provision.service
-# First boot grows the root partition to fill the disk.
+# First boot grows the root partition, then its file system, to fill the disk.
 systemctl enable systemd-repart.service 2>/dev/null || true
+systemctl enable ckiiya-growfs.service
 ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 # No shared secrets in the image: each appliance makes its own SSH host keys
 # on first boot (ckiiya-sbc-provision), and root stays locked until the
